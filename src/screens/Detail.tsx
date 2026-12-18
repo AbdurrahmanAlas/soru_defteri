@@ -1,0 +1,109 @@
+import React, { useState } from 'react';
+import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Card, Chip, Row, Segmented } from '../ui';
+import { C, Theme } from '../theme';
+import { CHOICES, Question, Tag, deleteQuestion, displayName, restoreLearned, updateQuestion } from '../questions';
+import { deletePhoto, imageUri } from '../images';
+import { subjectEmoji } from '../subjects';
+import { Boxes, dueLabel } from './Notebook';
+
+/** Tek sorunun ayrıntısı: büyük fotoğraf, etiket ve cevap düzenleme, silme, arşivden geri alma. */
+export function Detail({ q, t, today, subjects, onClose, onReview, onChanged }: {
+  q: Question; t: Theme; today: number; subjects: string[]; onClose: () => void; onReview: (id: string) => void; onChanged: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const [zoom, setZoom] = useState<string | null>(null);
+  const tries = q.history.length;
+  const wrong = q.history.filter((h) => !h.ok).length;
+
+  const set = async (patch: Partial<Question>) => { await updateQuestion(q.id, patch); onChanged(); };
+
+  const remove = () => Alert.alert('Soru silinsin mi?', `${q.subject} · ${displayName(q)} ve fotoğrafı telefondan silinir. Bu geri alınamaz.`, [
+    { text: 'Vazgeç' },
+    { text: 'Sil', style: 'destructive', onPress: async () => {
+      const gone = await deleteQuestion(q.id);
+      deletePhoto(gone?.image); deletePhoto(gone?.solutionImage); deletePhoto(gone?.thumb);
+      onChanged();
+      onClose();
+    } },
+  ]);
+
+  return (
+    <LinearGradient colors={[t.bg1, t.bg2]} style={[StyleSheet.absoluteFill, { paddingTop: insets.top }]}>
+      <View style={s.top}>
+        <Pressable onPress={onClose} hitSlop={12}><Ionicons name="arrow-back" size={26} color="#fff" /></Pressable>
+        <Text style={s.topTitle} numberOfLines={1}>{subjectEmoji(q.subject)} {q.subject} · {displayName(q)}</Text>
+        <Pressable onPress={remove} hitSlop={12}><Ionicons name="trash-outline" size={24} color={C.danger} /></Pressable>
+      </View>
+      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 40 + insets.bottom }}>
+        <Pressable onPress={() => setZoom(imageUri(q.image))} style={s.imgWrap}>
+          <Image source={{ uri: imageUri(q.image) }} style={s.img} resizeMode="contain" />
+        </Pressable>
+
+        <View style={s.info}>
+          {!q.learned ? <Boxes box={q.box} accent={t.accent} /> : null}
+          <Text style={s.infoText}>Sıradaki tekrar: {dueLabel(q, today)}</Text>
+          <Text style={s.infoText}>{tries ? `${tries} deneme · ${wrong} yanlış` : 'Henüz tekrar edilmedi'}</Text>
+        </View>
+
+        {q.learned ? (
+          <Pressable style={[s.primary, { backgroundColor: t.accent }]} onPress={async () => { await restoreLearned(q.id, today); onChanged(); }}>
+            <Text style={s.primaryText}>Tekrara geri al</Text>
+          </Pressable>
+        ) : (
+          <Pressable style={[s.primary, { backgroundColor: t.accent }]} onPress={() => onReview(q.id)}>
+            <Text style={s.primaryText}>Şimdi çöz</Text>
+          </Pressable>
+        )}
+
+        {q.kind === 'soru' ? (<>
+        <Card title="Etiket">
+          <Segmented<Tag> options={[{ id: 'yanlis', label: '❌ Yanlış' }, { id: 'onemli', label: '⭐ Önemli' }]} value={q.tag} onChange={(v) => set({ tag: v })} accent={t.accent} />
+        </Card>
+        <Card title="Doğru cevap">
+          <Row cols={5}>
+            {CHOICES.map((c) => <Chip key={c} label={c} on={q.answer === c} onPress={() => set({ answer: q.answer === c ? null : c })} accent={t.accent} />)}
+          </Row>
+        </Card>
+        </>) : null}
+        <Card title="Ders">
+          <Row>
+            {[...new Set([...subjects, q.subject])].map((x) => <Chip key={x} label={x} on={q.subject === x} onPress={() => set({ subject: x })} accent={t.accent} />)}
+          </Row>
+        </Card>
+        {q.note || q.solutionImage ? (
+          <Card title={q.kind === 'kart' ? 'Not' : 'Çözüm'}>
+            {q.note ? <Text style={s.note}>{q.note}</Text> : null}
+            {q.solutionImage ? (
+              <Pressable onPress={() => setZoom(imageUri(q.solutionImage!))}>
+                <Image source={{ uri: imageUri(q.solutionImage) }} style={s.solImg} resizeMode="contain" />
+              </Pressable>
+            ) : null}
+          </Card>
+        ) : null}
+      </ScrollView>
+
+      <Modal visible={!!zoom} transparent animationType="fade" onRequestClose={() => setZoom(null)}>
+        <Pressable style={{ flex: 1, backgroundColor: '#000' }} onPress={() => setZoom(null)}>
+          {zoom ? <Image source={{ uri: zoom }} style={{ width: '100%', height: '100%' }} resizeMode="contain" /> : null}
+        </Pressable>
+      </Modal>
+    </LinearGradient>
+  );
+}
+
+const s = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingVertical: 10, gap: 12 },
+  topTitle: { color: '#fff', fontSize: 17, fontWeight: '800', flex: 1 },
+  imgWrap: { borderRadius: 18, overflow: 'hidden', backgroundColor: '#000' },
+  img: { width: '100%', height: 340 },
+  info: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginTop: 12 },
+  infoText: { color: C.muted, fontSize: 13 },
+  primary: { marginVertical: 14, borderRadius: 18, paddingVertical: 15, alignItems: 'center' },
+  primaryText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  note: { color: C.text, fontSize: 15, lineHeight: 21, marginBottom: 10 },
+  solImg: { width: '100%', height: 260, borderRadius: 12, backgroundColor: '#000' },
+});

@@ -1,0 +1,84 @@
+name: Android APK (ücretsiz)
+
+# Expo build hakkı gerekmez. GitHub'ın kendi sunucusunda APK üretir ve "Releases" sayfasına koyar.
+# Çalıştırma: Actions → "Android APK (ücretsiz)" → Run workflow
+on:
+  workflow_dispatch:
+    inputs:
+      friends:
+        description: 'Arkadaşlar için (yönetici modu kapalı + test reklamı)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Bağımlılıkları kur
+        run: npm install --no-audit --no-fund
+
+      - name: Android projesini üret (expo prebuild)
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Gradle bellek ayarı
+        run: |
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m/' android/gradle.properties
+          grep -n "jvmargs" android/gradle.properties
+
+      - name: Eski telefonlarla uyum için v1 imzasını da aç
+        run: |
+          sed -i "0,/storePassword 'android'/s//storePassword 'android'\n            v1SigningEnabled true\n            v2SigningEnabled true/" android/app/build.gradle
+          sed -n 96,112p android/app/build.gradle
+
+      - name: APK derle (arm64 + armeabi-v7a)
+        working-directory: android
+        env:
+          # Yönetici modu yalnızca senin test APK'nda. 'Arkadaşlar için' seçilirse kapalı ve reklamlar test reklamı.
+          EXPO_PUBLIC_ADMIN: ${{ inputs.friends && '0' || '1' }}
+          EXPO_PUBLIC_TEST_ADS: ${{ inputs.friends && '1' || '0' }}
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+
+      - name: APK dosyasını bul
+        id: apk
+        run: |
+          APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          ls -lh "$APK"
+
+      - name: Widget yaması APK'ya girdi mi? (girmediyse derleme başarısız olur)
+        run: |
+          python3 - "${{ steps.apk.outputs.path }}" <<'PY'
+          import sys, zipfile
+          z = zipfile.ZipFile(sys.argv[1])
+          m = z.read('AndroidManifest.xml')
+          ok = b'RNWidgetWakeReceiver' in m or 'RNWidgetWakeReceiver'.encode('utf-16-le') in m
+          print('tamam: RNWidgetWakeReceiver' if ok else 'HATA: RNWidgetWakeReceiver manifestte yok (patch-package çalışmamış)')
+          sys.exit(0 if ok else 1)
+          PY
+
+      - name: Release olarak yayınla (telefondan doğrudan indirilir)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: "APK #${{ github.run_number }}${{ inputs.friends && ' (arkadaşlar için)' || '' }}"
+          prerelease: true
+          body: |
+            Test APK (derleme #${{ github.run_number }}, ${{ github.sha }}).
+            Telefonda "Assets" altındaki .apk dosyasına dokunup indir ve kur.
+            Not: Expo/EAS APK'sından farklı imzayla imzalıdır; eski uygulamayı silmen gerekir.
+          files: ${{ steps.apk.outputs.path }}

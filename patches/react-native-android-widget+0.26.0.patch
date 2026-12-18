@@ -1,0 +1,150 @@
+diff --git a/node_modules/react-native-android-widget/android/src/main/AndroidManifest.xml b/node_modules/react-native-android-widget/android/src/main/AndroidManifest.xml
+index c156499..ba8679f 100644
+--- a/node_modules/react-native-android-widget/android/src/main/AndroidManifest.xml
++++ b/node_modules/react-native-android-widget/android/src/main/AndroidManifest.xml
+@@ -6,5 +6,18 @@
+             android:authorities="${applicationId}.rnwidget.imageprovider"
+             android:exported="true" 
+         />
++        <receiver
++            android:name=".RNWidgetWakeReceiver"
++            android:enabled="true"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.BOOT_COMPLETED" />
++                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
++                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
++                <action android:name="android.intent.action.USER_PRESENT" />
++                <action android:name="android.intent.action.TIME_SET" />
++                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
++            </intent-filter>
++        </receiver>
+     </application>
+ </manifest>
+diff --git a/node_modules/react-native-android-widget/android/src/main/AndroidManifestNew.xml b/node_modules/react-native-android-widget/android/src/main/AndroidManifestNew.xml
+index 18d20bf..c94d40a 100644
+--- a/node_modules/react-native-android-widget/android/src/main/AndroidManifestNew.xml
++++ b/node_modules/react-native-android-widget/android/src/main/AndroidManifestNew.xml
+@@ -5,5 +5,18 @@
+             android:authorities="${applicationId}.rnwidget.imageprovider"
+             android:exported="true"
+         />
++        <receiver
++            android:name=".RNWidgetWakeReceiver"
++            android:enabled="true"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.BOOT_COMPLETED" />
++                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
++                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
++                <action android:name="android.intent.action.USER_PRESENT" />
++                <action android:name="android.intent.action.TIME_SET" />
++                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
++            </intent-filter>
++        </receiver>
+     </application>
+ </manifest>
+diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java
+index f1e16e7..89eb370 100644
+--- a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java
++++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java
+@@ -1,10 +1,13 @@
+ package com.reactnativeandroidwidget;
+ 
++import android.app.AlarmManager;
++import android.app.PendingIntent;
+ import android.appwidget.AppWidgetManager;
+ import android.appwidget.AppWidgetProvider;
+ import android.content.Context;
+ import android.content.Intent;
+ import android.net.Uri;
++import android.os.Build;
+ import android.os.Bundle;
+ 
+ import androidx.work.Data;
+@@ -35,6 +38,47 @@ public class RNWidgetProvider extends AppWidgetProvider {
+             Data data = RNWidgetJsCommunication.buildData(context, getClass().getSimpleName(), widgetId, widgetAction);
+             RNWidgetJsCommunication.startBackgroundTask(context, data);
+         }
++
++        // [soru-defteri patch] Widget kendini 5 dakikada bir yeniler (sistemin 30 dk sınırını aşmak için).
++        scheduleNextTick(context, appWidgetIds);
++    }
++
++    private void scheduleNextTick(Context context, int[] appWidgetIds) {
++        try {
++            AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
++            if (alarmManager == null) return;
++            Intent tick = new Intent(context, getClass());
++            tick.setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
++            tick.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, appWidgetIds);
++            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
++            if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
++            PendingIntent pending = PendingIntent.getBroadcast(context, 7311, tick, flags);
++            // Saat ızgarasına hizalı: :00, :05, :10 ...
++            long step = 5L * 60L * 1000L;
++            long triggerAt = ((System.currentTimeMillis() / step) + 1L) * step + 3000L;
++            // RTC_WAKEUP: ekran kapalıyken de çalışır, kilit açılınca widget zaten güncel olur.
++            if (Build.VERSION.SDK_INT >= 23) {
++                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending);
++            } else {
++                alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAt, pending);
++            }
++            android.util.Log.i("SoruWidget", "next widget tick scheduled at " + triggerAt);
++        } catch (Exception e) {
++            e.printStackTrace();
++        }
++    }
++
++    @Override
++    public void onEnabled(Context context) {
++        super.onEnabled(context);
++        // [soru-defteri patch] İlk widget eklenince zincir hemen başlasın.
++        try {
++            AppWidgetManager mgr = AppWidgetManager.getInstance(context);
++            int[] ids = mgr.getAppWidgetIds(new android.content.ComponentName(context, getClass()));
++            scheduleNextTick(context, ids);
++        } catch (Exception e) {
++            e.printStackTrace();
++        }
+     }
+ 
+     @Override
+diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetWakeReceiver.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetWakeReceiver.java
+new file mode 100644
+index 0000000..f691e2d
+--- /dev/null
++++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetWakeReceiver.java
+@@ -0,0 +1,32 @@
++package com.reactnativeandroidwidget;
++
++import android.appwidget.AppWidgetManager;
++import android.appwidget.AppWidgetProviderInfo;
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.util.Log;
++
++/**
++ * [soru-defteri patch] Telefon açılınca, kilit açılınca, uygulama güncellenince ya da saat değişince
++ * widget'ları yeniler ve alarm zincirini yeniden başlatır (yeniden başlatma alarmları siler).
++ */
++public class RNWidgetWakeReceiver extends BroadcastReceiver {
++    @Override
++    public void onReceive(Context context, Intent intent) {
++        try {
++            AppWidgetManager manager = AppWidgetManager.getInstance(context);
++            for (AppWidgetProviderInfo info : manager.getInstalledProvidersForPackage(context.getPackageName(), null)) {
++                int[] ids = manager.getAppWidgetIds(info.provider);
++                if (ids == null || ids.length == 0) continue;
++                Intent refresh = new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
++                refresh.setComponent(info.provider);
++                refresh.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
++                context.sendBroadcast(refresh);
++            }
++            Log.i("SoruWidget", "SoruWidget wake refresh: " + (intent == null ? "" : intent.getAction()));
++        } catch (Exception e) {
++            Log.e("SoruWidget", "wake refresh failed", e);
++        }
++    }
++}

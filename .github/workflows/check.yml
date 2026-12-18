@@ -1,0 +1,27 @@
+name: Kontrol (ücretsiz)
+
+# Her gönderimde çalışır: tip kontrolü, mantık testleri ve Android paketleme. Expo build hakkı harcamaz.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Expo paket sürümleri SDK ile uyumlu mu? (uyarı; uyumsuzsa 'npx expo install --fix')
+        continue-on-error: true
+        run: npx expo install --check
+      - name: Tip ve mantık testleri
+        run: npm run verify
+      - name: Android paketleme (Metro)
+        run: npx expo export --platform android --output-dir /tmp/export
+      - name: Native proje üretimi (expo prebuild)
+        run: npx expo prebuild --platform android --no-install

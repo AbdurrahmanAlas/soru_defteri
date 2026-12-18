@@ -1,0 +1,115 @@
+// Mantık testleri: Leitner tekrarı, gün hesabı, bildirim planı, formül widget sırası, ücretsiz sınır, istatistik.
+// Kullanım: node scripts/logic_test.js   (hata varsa çıkış kodu 1)
+const { ROOT, load, mem } = require('./_loader');
+let fails = 0, passes = 0;
+const ok = (c, m) => { if (c) passes++; else { fails++; console.log('KALDI  ' + m); } };
+
+const L = load(ROOT + '/src/leitner.ts');
+const D = load(ROOT + '/src/dates.ts');
+const Q = load(ROOT + '/src/questions.ts');
+const P = load(ROOT + '/src/plan.ts');
+const S = load(ROOT + '/src/storage.ts');
+const LIM = load(ROOT + '/src/limits.ts');
+const ST = load(ROOT + '/src/stats.ts');
+
+// ---- Leitner
+{
+  const t = 1000;
+  let s = L.initial(t);
+  ok(s.box === 1 && s.due === t + 1 && !s.learned, 'yeni soru 1. kutuda, ertesi gün');
+  s = L.review(s, true, t + 1); ok(s.box === 2 && s.due === t + 4, '1→2, 3 gün sonra');
+  s = L.review(s, true, t + 4); ok(s.box === 3 && s.due === t + 11, '2→3, 7 gün sonra');
+  s = L.review(s, true, t + 11); ok(s.box === 4 && s.due === t + 25, '3→4, 14 gün sonra');
+  s = L.review(s, true, t + 25); ok(s.box === 5 && s.due === t + 55, '4→5, 30 gün sonra');
+  s = L.review(s, true, t + 55); ok(s.learned, '5. kutuda doğru → öğrenildi');
+  const w = L.review({ box: 4, due: 0, learned: false }, false, t); ok(w.box === 1 && w.due === t + 1, 'yanlış → 1. kutu, yarın');
+  const u = L.unlearn(t); ok(u.box === 3 && !u.learned && u.due === t + 1, 'arşivden geri alma');
+}
+
+// ---- Tarih
+{
+  const d = new Date(2027, 5, 20, 23, 59);
+  const n = D.dayOf(d);
+  ok(D.dayOf(new Date(2027, 5, 20, 0, 1)) === n, 'aynı günün başı ve sonu aynı gün numarası');
+  ok(D.dayOf(new Date(2027, 5, 21, 0, 1)) === n + 1, 'gece yarısından sonra ertesi gün');
+  ok(D.startOfDay(n).getDate() === 20 && D.startOfDay(n).getHours() === 0, 'startOfDay yerel gece yarısı');
+  ok(D.parseTrDate('20.06.2027') === n, 'GG.AA.YYYY okunur');
+  ok(D.parseTrDate('31.02.2027') === null && D.parseTrDate('abc') === null, 'geçersiz tarih reddedilir');
+  ok(D.formatTrDate(n) === '20.06.2027', 'tarih yazımı');
+}
+
+// ---- Soru deposu + plan
+(async () => {
+  const today = D.dayOf(new Date(2027, 0, 10, 8, 0));
+  const base = { title: '', thumb: null, topic: '', tag: 'yanlis', image: 'x.jpg', answer: 'C', solutionImage: null, note: '' };
+  const q1 = await Q.addQuestion({ ...base, kind: 'soru', subject: 'Matematik' }, today - 1, 'a');
+  const q2 = await Q.addQuestion({ ...base, kind: 'soru', subject: 'Fizik' }, today - 1, 'b');
+  const q3 = await Q.addQuestion({ ...base, kind: 'soru', subject: 'Matematik' }, today, 'c');
+  const k1 = await Q.addQuestion({ ...base, kind: 'kart', title: 'Türev', subject: 'Matematik', answer: null }, today, 'k1');
+  const k2 = await Q.addQuestion({ ...base, kind: 'kart', title: 'Kinematik', subject: 'Fizik', answer: null }, today, 'k2');
+  ok(q1.no === 1 && q2.no === 2 && k2.no === 5, 'soru numaraları sırayla artar');
+  let all = await Q.loadQuestions();
+  ok(Q.dueOn(all, today).map((x) => x.id).join() === 'a,b', 'bugün dünden eklenenler bekler');
+  ok(Q.dueOn(all, today, ['Fizik']).map((x) => x.id).join() === 'b', 'ders süzgeci');
+  ok(Q.displayName(k1) === 'Türev' && Q.displayName(q1) === 'Soru 1', 'görünen ad');
+
+  await Q.recordAnswer('a', true, today);
+  all = await Q.loadQuestions();
+  const a = all.find((x) => x.id === 'a');
+  ok(a.box === 2 && a.due === today + 3 && a.history.length === 1, 'cevap kaydı Leitner kutusunu günceller');
+
+  // Eski kayıt (kind alanı yok) "soru" sayılır
+  const raw = JSON.parse(mem['questions.v1']); delete raw[0].kind; mem['questions.v1'] = JSON.stringify(raw);
+  all = await Q.reloadQuestions();
+  ok(all[0].kind === 'soru' && all[0].title === '', 'eski kayıt geçişi');
+
+  // Bildirim planı
+  const s = { ...S.DEFAULTS, enabled: true, intervalMin: 60, startMin: 17 * 60, endMin: 20 * 60, fillCards: true, notifySubjects: [] };
+  ok(P.slotsOfDay(s).join() === '1020,1080,1140,1200', 'gün saatleri: 17,18,19,20');
+  ok(P.slotsOfDay({ ...s, startMin: 17 * 60 + 30, endMin: 18 * 60 + 30, intervalMin: 15 }).length === 5, '15 dakikada bir, dakikalı başlangıç');
+  const now = new Date(2027, 0, 10, 8, 0);
+  const plan = P.planReminders(all, s, now);
+  const day0 = plan.filter((r) => D.dayOf(r.at) === today);
+  ok(day0.length === 4, `bugün 4 bildirim (${day0.length})`);
+  ok(day0[0].q.id === 'b' && day0[0].at.getHours() === 17 && day0[0].at.getMinutes() === 0, 'önce zamanı gelen soru, 17:00');
+  ok(day0.slice(1).every((r) => r.q.kind === 'kart'), 'tekrar bitince kalan saatlerde kartlar');
+  ok(new Set(day0.filter((r) => r.q.kind === 'soru').map((r) => r.q.id)).size === day0.filter((r) => r.q.kind === 'soru').length, 'aynı gün aynı soru iki kez yok');
+  const noFill = P.planReminders(all, { ...s, fillCards: false }, now).filter((r) => D.dayOf(r.at) === today);
+  ok(noFill.length === 1, 'kart doldurma kapalıyken yalnız tekrar soruları');
+  ok(P.planReminders(all, { ...s, enabled: false }, now).length === 0, 'kapalıyken plan boş');
+  const late = P.planReminders(all, s, new Date(2027, 0, 10, 19, 30)).filter((r) => D.dayOf(r.at) === today);
+  ok(late.length === 1 && late[0].at.getHours() === 20, 'geçmiş saatler planlanmaz');
+  const dense = P.planReminders(all, { ...s, intervalMin: 10, startMin: 0, endMin: 23 * 60 + 45 }, now);
+  ok(dense.length <= P.MAX_PLANNED, `plan en fazla ${P.MAX_PLANNED} bildirim (${dense.length})`);
+  ok(plan.every((r, i) => i === 0 || r.at >= plan[i - 1].at), 'plan zamana göre sıralı');
+  ok(P.reminderText(k1).title.includes('Türev') && P.reminderText(q1).title.includes('Soru 1'), 'bildirim metni');
+
+  // Formül widget'ı
+  const ws = { ...S.DEFAULTS, widgetIntervalMin: 30, widgetSubjects: [] };
+  const t0 = 30 * 60000 * 1000;
+  const w0 = P.widgetCard(all, ws, t0, 0), w1 = P.widgetCard(all, ws, t0 + 30 * 60000, 0);
+  ok(w0.total === 2 && w0.card && w1.card && w0.card.id !== w1.card.id, 'kart her aralıkta değişir');
+  ok(P.widgetCard(all, ws, t0, 1).card.id === w1.card.id, 'ok ile sıradaki kart');
+  ok(P.widgetCard(all, ws, t0, -3).index >= 0, 'negatif kaydırma güvenli');
+  ok(P.widgetCard(all, { ...ws, widgetSubjects: ['Fizik'] }, t0, 0).card.id === 'k2', 'widget ders süzgeci');
+  ok(P.widgetCard([], ws, t0, 0).card === null, 'kart yoksa boş');
+
+  // Ücretsiz sınır
+  ok(LIM.canAdd(39, false, 0) && !LIM.canAdd(40, false, 0), 'ücretsiz 40 soru');
+  ok(LIM.canAdd(45, false, 10) && LIM.canAdd(10000, true, 0), 'ödül hakkı ve Pro');
+  await LIM.addBonus(); ok((await LIM.loadBonus()) === 10, 'reklam ödülü +10');
+
+  // Seri
+  ok(S.bumpStreak({ last: 5, count: 3 }, 6).count === 4 && S.bumpStreak({ last: 4, count: 3 }, 6).count === 1, 'seri');
+  ok(S.liveStreak({ last: 4, count: 3 }, 6) === 0 && S.liveStreak({ last: 5, count: 3 }, 6) === 3, 'kopan seri 0 görünür');
+  ok(S.hhmm(17 * 60 + 5) === '17:05', 'saat yazımı');
+
+  // İstatistik
+  await Q.recordAnswer('b', false, today);
+  const stats = ST.subjectStats(await Q.loadQuestions());
+  const fiz = stats.find((x) => x.subject === 'Fizik');
+  ok(stats[0].subject === 'Matematik' && fiz.cards === 1 && fiz.yanlis === 1 && fiz.wrongRate === 1, 'ders istatistiği');
+
+  console.log(`${passes} geçti, ${fails} kaldı`);
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });
