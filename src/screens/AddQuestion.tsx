@@ -4,7 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Card, Chip, Row, ScreenHeader, Segmented } from '../ui';
 import { C } from '../theme';
 import { CHOICES, Choice, Kind, Tag, addQuestion } from '../questions';
-import { PickSource, deletePhoto, pickPhoto, storePhoto, storeThumb } from '../images';
+import { PickSource, deletePhoto, pickPhoto, preparePage, storePhoto, storeThumb } from '../images';
+import { PageSplit } from './PageSplit';
 import { canAdd, capacity } from '../limits';
 import { RewardCard } from '../ads';
 import { ScreenProps } from './types';
@@ -25,6 +26,8 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
   const [note, setNote] = useState('');
   const [newSubject, setNewSubject] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState<Photo | null>(null);
+  const [preparing, setPreparing] = useState(false);
 
   const full = !canAdd(questions.length, pro, bonus);
   const cap = capacity(pro, bonus);
@@ -38,6 +41,24 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
     }
     if (!r) return;
     forSolution ? setSolution(r) : setPhoto(r);
+  };
+
+  /** Sayfadan çoklu soru: bütün sayfa kırpılmadan alınır, bölme ekranı açılır. */
+  const pickPage = () => {
+    if (full) return;
+    const go = async (src: PickSource) => {
+      const r = await pickPhoto(src, false);
+      if (r === 'denied') return Alert.alert('Kamera izni gerekli', 'Kamera iznini telefon ayarlarından açabilir ya da galeriden seçebilirsin.');
+      if (!r) return;
+      setPreparing(true);
+      try { setPage(await preparePage(r)); } catch { Alert.alert('Fotoğraf açılamadı', 'Başka bir fotoğrafla tekrar dene.'); }
+      setPreparing(false);
+    };
+    Alert.alert('Sayfadan birden çok soru', 'Test sayfasının tamamını çek; sonra soruları ve çözümlerini çerçevelerle ayıracaksın.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Galeriden seç', onPress: () => go('library') },
+      { text: 'Fotoğraf çek', onPress: () => go('camera') },
+    ]);
   };
 
   const addSubject = async () => {
@@ -123,6 +144,34 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
         </View>
       )}
 
+      {kind === 'soru' && !photo ? (
+        <Pressable style={[s.pageBtn, { borderColor: t.accent }]} onPress={pickPage} disabled={preparing}>
+          {preparing ? <ActivityIndicator color={t.accent} /> : <Ionicons name="grid" size={22} color={t.accent} />}
+          <View style={{ flex: 1 }}>
+            <Text style={s.pageTitle}>Sayfadan birden çok soru</Text>
+            <Text style={s.pageHint}>Test sayfasını bir kez çek, soruları ve çözümlerini ayır</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={C.muted} />
+        </Pressable>
+      ) : null}
+
+      {page ? (
+        <PageSplit page={page} st={st} t={t} update={update} today={today} remaining={capacity(pro, bonus) - questions.length}
+          onClose={(n) => {
+            setPage(null);
+            if (n > 0) {
+              onAdded();
+              Alert.alert('Kaydedildi ✓', `${n} soru defterine eklendi. Çözümleri, tekrarda cevap verdikten sonra “Çözümü göster” ile açılır.`);
+              if (!st.askedNotify) {
+                update({ askedNotify: true });
+                setTimeout(() => Alert.alert('Haber verelim mi?', 'Tekrar zamanı gelince bildirimle haber verelim mi?', [
+                  { text: 'Şimdi değil' }, { text: 'Evet', onPress: () => update({ enabled: true }) },
+                ]), 400);
+              }
+            }
+          }} />
+      ) : null}
+
       {kind === 'soru' ? (
         <Card title="Etiket">
           <Segmented options={[{ id: 'yanlis', label: '❌ Yanlış' }, { id: 'onemli', label: '⭐ Önemli' }]} value={tag} onChange={setTag} accent={t.accent} />
@@ -190,6 +239,9 @@ function PickButton({ icon, label, accent, onPress }: { icon: keyof typeof Ionic
 }
 
 const s = StyleSheet.create({
+  pageBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderWidth: 1, borderRadius: 20, padding: 14, marginBottom: 14 },
+  pageTitle: { color: C.text, fontSize: 15, fontWeight: '800' },
+  pageHint: { color: C.muted, fontSize: 12, marginTop: 2 },
   pickRow: { flexDirection: 'row', gap: 12, marginBottom: 14 },
   pick: { flex: 1, height: 140, borderRadius: 24, borderWidth: 1.5, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: C.card },
   pickText: { color: C.text, fontSize: 15, fontWeight: '700' },

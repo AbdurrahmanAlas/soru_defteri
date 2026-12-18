@@ -23,8 +23,8 @@ export type PickSource = 'camera' | 'library';
  * Kameradan ya da galeriden fotoğraf alır, kırptırır (sistem kırpma ekranı).
  * İptal edilirse null, kamera izni verilmezse 'denied' döner.
  */
-export async function pickPhoto(source: PickSource): Promise<{ uri: string; width: number; height: number } | null | 'denied'> {
-  const opts: ImagePicker.ImagePickerOptions = { mediaTypes: 'images', allowsEditing: true, quality: 1 };
+export async function pickPhoto(source: PickSource, crop = true): Promise<{ uri: string; width: number; height: number } | null | 'denied'> {
+  const opts: ImagePicker.ImagePickerOptions = { mediaTypes: 'images', allowsEditing: crop, quality: 1 };
   if (source === 'camera') {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) return 'denied';
@@ -81,6 +81,44 @@ export function thumbDataUri(name: string | null): string | null {
     const f = new File(dir(), name);
     return f.exists ? `data:image/jpeg;base64,${f.base64Sync()}` : null;
   } catch { return null; }
+}
+
+const PAGE_EDGE = 2400; // bölünecek sayfa: kırpılan sorular okunaklı kalsın diye daha büyük tutulur
+
+export type Rect = { x: number; y: number; w: number; h: number }; // 0-1 arası, sayfaya göre
+
+/**
+ * Bölünecek sayfayı hazırlar: yönünü düzeltir (EXIF), çok büyükse küçültür, gerçek piksel boyutunu döner.
+ * Geçici dosyadır; kırpma bitince silinebilir.
+ */
+export async function preparePage(src: { uri: string }): Promise<{ uri: string; width: number; height: number }> {
+  const first = await ImageManipulator.manipulate(src.uri).renderAsync();
+  let { width, height } = first;
+  if (Math.max(width, height) <= PAGE_EDGE) {
+    const out = await first.saveAsync({ format: SaveFormat.JPEG, compress: 0.9 });
+    return { uri: out.uri, width: out.width, height: out.height };
+  }
+  const ctx = ImageManipulator.manipulate(src.uri);
+  ctx.resize(width >= height ? { width: PAGE_EDGE, height: null } : { width: null, height: PAGE_EDGE });
+  const out = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.9 });
+  return { uri: out.uri, width: out.width, height: out.height };
+}
+
+/** Sayfanın bir bölgesini kırpar, küçültür ve uygulama klasörüne kaydeder. Dosya adını döner. */
+export async function storeCrop(page: { uri: string; width: number; height: number }, r: Rect, name: string): Promise<string> {
+  const originX = Math.max(0, Math.round(r.x * page.width));
+  const originY = Math.max(0, Math.round(r.y * page.height));
+  const w = Math.max(1, Math.min(page.width - originX, Math.round(r.w * page.width)));
+  const h = Math.max(1, Math.min(page.height - originY, Math.round(r.h * page.height)));
+  const ctx = ImageManipulator.manipulate(page.uri);
+  ctx.crop({ originX, originY, width: w, height: h });
+  if (Math.max(w, h) > LONG_EDGE) ctx.resize(w >= h ? { width: LONG_EDGE, height: null } : { width: null, height: LONG_EDGE });
+  const out = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: QUALITY });
+  const file = `${name}.jpg`;
+  const dest = new File(dir(), file);
+  if (dest.exists) dest.delete();
+  await new File(out.uri).move(dest);
+  return file;
 }
 
 export function deletePhoto(name: string | null | undefined) {

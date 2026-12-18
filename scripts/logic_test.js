@@ -11,6 +11,7 @@ const P = load(ROOT + '/src/plan.ts');
 const S = load(ROOT + '/src/storage.ts');
 const LIM = load(ROOT + '/src/limits.ts');
 const ST = load(ROOT + '/src/stats.ts');
+const G = load(ROOT + '/src/pageGrid.ts');
 
 // ---- Leitner
 {
@@ -24,6 +25,27 @@ const ST = load(ROOT + '/src/stats.ts');
   s = L.review(s, true, t + 55); ok(s.learned, '5. kutuda doğru → öğrenildi');
   const w = L.review({ box: 4, due: 0, learned: false }, false, t); ok(w.box === 1 && w.due === t + 1, 'yanlış → 1. kutu, yarın');
   const u = L.unlearn(t); ok(u.box === 3 && !u.learned && u.due === t + 1, 'arşivden geri alma');
+}
+
+// ---- Sayfadan çoklu soru (ızgara ve sürükleme)
+{
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  const g = G.gridCells(2, 2);
+  ok(g.length === 4, '2×2 ızgara 4 çerçeve');
+  ok(g[0].x < g[2].x && g[0].y < g[1].y && near(g[0].x, g[1].x), 'sıra: önce sol sütun yukarıdan aşağı, sonra sağ');
+  ok(g.every((c) => c.x >= 0 && c.y >= 0 && c.x + c.w <= 1 + 1e-9 && c.y + c.h <= 1 + 1e-9), 'çerçeveler sayfa içinde');
+  ok(g.every((c, i) => g.every((d, j) => i === j || c.x + c.w <= d.x + 1e-9 || d.x + d.w <= c.x + 1e-9 || c.y + c.h <= d.y + 1e-9 || d.y + d.h <= c.y + 1e-9)), 'çerçeveler çakışmaz');
+  const c = g[0];
+  const q = G.questionRect(c), sol = G.solutionRect(c);
+  ok(near(q.h + sol.h, c.h) && near(sol.y, q.y + q.h), 'soru + çözüm = çerçeve');
+  ok(G.solutionRect({ ...c, split: null }) === null && near(G.questionRect({ ...c, split: null }).h, c.h), 'çözüm yoksa tamamı soru');
+  const m = G.dragCell(c, 'move', 5, 5); ok(m.x + m.w <= 1 + 1e-9 && m.y + m.h <= 1 + 1e-9, 'taşıma sayfa dışına çıkmaz');
+  const l = G.dragCell(c, 'left', 1, 0); ok(l.w >= G.MIN_SIZE - 1e-9 && near(l.x + l.w, c.x + c.w), 'sol kenar sağ kenarı geçmez');
+  const r = G.dragCell(c, 'right', 0.1, 0); ok(near(r.w, c.w + 0.1) && near(r.x, c.x), 'sağ kenar genişletir');
+  const t = G.dragCell(c, 'top', 0, -1); ok(near(t.y, 0) && near(t.y + t.h, c.y + c.h), 'üst kenar en üste kadar');
+  const sp = G.dragCell(c, 'split', 0, c.h * 0.2); ok(near(sp.split, 0.6), 'ayırma çizgisi kayar');
+  ok(near(G.dragCell(c, 'split', 0, 10).split, 0.9), 'ayırma çizgisi sınırda durur');
+  ok(G.PRESETS.find((p) => p.id === '2x3').cols * 3 === G.gridCells(2, 3).length, '2×3 ızgara 6 çerçeve');
 }
 
 // ---- Tarih
