@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Card, Chip, Row, ScreenHeader, Segmented } from '../ui';
 import { C } from '../theme';
@@ -7,6 +7,8 @@ import { imageUri } from '../images';
 import { subjectEmoji } from '../subjects';
 import { AdBanner } from '../ads';
 import { ScreenProps } from './types';
+
+const PAGE = 40;
 
 export function dueLabel(q: Question, today: number): string {
   if (q.learned) return 'Öğrenildi ✓';
@@ -18,6 +20,9 @@ export function Notebook({ st, t, pro, questions, today, openDetail }: ScreenPro
   const [subject, setSubject] = useState<string | null>(null);
   const [learned, setLearned] = useState(false);
   const [q, setQ] = useState('');
+  const [limit, setLimit] = useState(PAGE);
+  // Süzgeç değişince liste başa döner (1000'den fazla kartı birden çizmek telefonu dondurur)
+  useEffect(() => { setLimit(PAGE); }, [subject, learned, q]);
 
   const subjects = [...new Set([...st.subjects, ...questions.map((x) => x.subject)])].filter((x) => questions.some((y) => y.subject === x));
   const needle = q.trim().toLocaleLowerCase('tr');
@@ -49,7 +54,7 @@ export function Notebook({ st, t, pro, questions, today, openDetail }: ScreenPro
           </View>
 
           {list.length === 0 ? <Text style={s.empty}>Bu filtrede kart yok.</Text> : null}
-          {list.map((x) => (
+          {list.slice(0, limit).map((x) => (
             <Pressable key={x.id} style={s.item} onPress={() => openDetail(x.id)}>
               {x.image ? <Image source={{ uri: imageUri(x.image) }} style={s.thumb} /> : (
                 <View style={[s.thumb, s.textThumb, { borderColor: t.accent }]}><Text style={{ fontSize: 26 }}>💡</Text></View>
@@ -64,6 +69,11 @@ export function Notebook({ st, t, pro, questions, today, openDetail }: ScreenPro
               </View>
             </Pressable>
           ))}
+          {list.length > limit ? (
+            <Pressable style={[s.more, { borderColor: t.accent }]} onPress={() => setLimit(limit + PAGE)}>
+              <Text style={[s.moreText, { color: t.accent }]}>Daha fazla göster ({list.length - limit} kart daha)</Text>
+            </Pressable>
+          ) : null}
         </>
       )}
       <AdBanner pro={pro} />
@@ -92,4 +102,6 @@ const s = StyleSheet.create({
   topic: { color: C.muted, fontSize: 13, marginTop: 2 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
   due: { color: C.muted, fontSize: 12 },
+  more: { borderWidth: 1.5, borderRadius: 18, paddingVertical: 14, alignItems: 'center', marginBottom: 14 },
+  moreText: { fontSize: 15, fontWeight: '800' },
 });
