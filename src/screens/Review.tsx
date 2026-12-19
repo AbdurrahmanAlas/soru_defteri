@@ -25,7 +25,7 @@ export function Review({ ids, questions, t, today, onClose, onAnswered }: {
   const [picked, setPicked] = useState<Choice | null>(null);
   const [ok, setOk] = useState<boolean | null>(null);
   const [showSol, setShowSol] = useState(false);
-  const [shown, setShown] = useState(false); // kart: formül açıldı mı
+  const [shown, setShown] = useState(false); // kart: cevap açıldı mı
   const [zoom, setZoom] = useState<string | null>(null);
   const [score, setScore] = useState({ right: 0, wrong: 0 });
   const [nextBox, setNextBox] = useState<{ learned: boolean; days: number } | null>(null);
@@ -82,17 +82,28 @@ export function Review({ ids, questions, t, today, onClose, onAnswered }: {
 
           {card && !shown && phase === 'ask' ? (
             <View style={s.cardCover}>
+              <Text style={s.faceLabel}>ÖN YÜZ</Text>
               <Text style={s.cardCoverTitle}>{q.title || 'Bu kart'}</Text>
-              <Text style={s.cardCoverHint}>Formülü aklından söyle ya da kâğıda yaz, sonra kontrol et.</Text>
+              <Text style={s.cardCoverHint}>{q.back ? 'Cevabı aklından söyle, sonra kontrol et.' : 'Aklından söyle ya da kâğıda yaz, sonra kontrol et.'}</Text>
               <Pressable style={[s.primary, { backgroundColor: t.accent, alignSelf: 'stretch' }]} onPress={() => setShown(true)}>
-                <Text style={s.primaryText}>Göster</Text>
+                <Text style={s.primaryText}>Cevabı göster</Text>
               </Pressable>
             </View>
           ) : (
-            <Pressable onPress={() => setZoom(imageUri(q.image))} style={s.imgWrap}>
-              <Image source={{ uri: imageUri(q.image) }} style={s.img} resizeMode="contain" />
-              <View style={s.zoomHint}><Ionicons name="expand" size={14} color="#fff" /></View>
-            </Pressable>
+            <>
+              {card && q.back ? (
+                <View style={[s.cardCover, { borderColor: C.success, minHeight: 160 }]}>
+                  <Text style={[s.faceLabel, { color: C.success }]}>{q.title}</Text>
+                  <Text style={s.cardBack}>{q.back}</Text>
+                </View>
+              ) : null}
+              {q.image ? (
+                <Pressable onPress={() => setZoom(imageUri(q.image))} style={s.imgWrap}>
+                  <Image source={{ uri: imageUri(q.image) }} style={s.img} resizeMode="contain" />
+                  <View style={s.zoomHint}><Ionicons name="expand" size={14} color="#fff" /></View>
+                </Pressable>
+              ) : null}
+            </>
           )}
 
           {card ? (phase === 'ask' && shown ? (
@@ -187,7 +198,9 @@ const s = StyleSheet.create({
   choice: { flex: 1, height: 56, borderRadius: 16, backgroundColor: C.chip, borderWidth: 1, borderColor: C.cardBorder, alignItems: 'center', justifyContent: 'center' },
   choiceText: { color: '#fff', fontSize: 20, fontWeight: '900' },
   cardCover: { marginTop: 14, borderRadius: 20, padding: 22, backgroundColor: C.card, borderWidth: 1, borderColor: C.cardBorder, alignItems: 'center', minHeight: 240, justifyContent: 'center' },
-  cardCoverTitle: { color: '#fff', fontSize: 24, fontWeight: '900', textAlign: 'center' },
+  faceLabel: { color: '#60A5FA', fontSize: 12, fontWeight: '900', letterSpacing: 0.5, marginBottom: 8, textAlign: 'center' },
+  cardBack: { color: '#fff', fontSize: 26, fontWeight: '900', textAlign: 'center', lineHeight: 34 },
+  cardCoverTitle: { color: '#fff', fontSize: 28, fontWeight: '900', textAlign: 'center', lineHeight: 36 },
   cardCoverHint: { color: C.muted, fontSize: 14, textAlign: 'center', marginTop: 8, marginBottom: 6, lineHeight: 20 },
   selfHint: { color: C.muted, fontSize: 14, marginTop: 14 },
   self: { flex: 1, borderRadius: 16, paddingVertical: 15, alignItems: 'center' },

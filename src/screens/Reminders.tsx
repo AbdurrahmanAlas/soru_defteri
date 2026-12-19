@@ -48,8 +48,8 @@ export function Reminders({ st, t, update, granted, count, onTest }: ScreenProps
         </View>
       </Card>
 
-      <Card title="Tekrar bitince" hint="O günün tekrar soruları bitince kalan saatlerde formül kartları sırayla gelsin mi?">
-        <Segmented options={[{ id: 'off', label: 'Bildirim gelmesin' }, { id: 'on', label: 'Formül kartları' }]} value={st.fillCards ? 'on' : 'off'} onChange={(v) => update({ fillCards: v === 'on' })} accent={t.accent} />
+      <Card title="Tekrar bitince" hint="O günün tekrar soruları bitince kalan saatlerde bilgi kartları sırayla gelsin mi?">
+        <Segmented options={[{ id: 'off', label: 'Bildirim gelmesin' }, { id: 'on', label: 'Bilgi kartları' }]} value={st.fillCards ? 'on' : 'off'} onChange={(v) => update({ fillCards: v === 'on' })} accent={t.accent} />
       </Card>
 
       <Card title="Bildirimdeki dersler" hint={st.notifySubjects.length ? 'Yalnızca seçili dersler bildirilir.' : 'Hiçbiri seçili değilse tüm dersler bildirilir.'}>
@@ -60,7 +60,7 @@ export function Reminders({ st, t, update, granted, count, onTest }: ScreenProps
 
       <Pressable style={s.test} onPress={onTest}><Text style={s.testText}>Test bildirimi gönder</Text></Pressable>
 
-      <Card title="Büyük soru widget'ı" icon="images" hint={`Widget'ta tek soru büyük görünür, altında “Cevabı göster” var. Soru her ${label(st.widgetIntervalMin)} değişir; oklarla hemen geçebilirsin.`}>
+      <Card title="Büyük soru widget'ı" icon="images" hint={`Widget'ta tek soru ya da bilgi kartı büyük görünür, altında “Cevabı göster” var. Soru her ${label(st.widgetIntervalMin)} değişir; oklarla hemen geçebilirsin.`}>
         <Segmented<WidgetContent> options={[{ id: 'sorular', label: 'Sorular' }, { id: 'kartlar', label: 'Kartlar' }, { id: 'hepsi', label: 'İkisi' }]} value={st.widgetContent} onChange={(v) => update({ widgetContent: v })} accent={t.accent} />
         <Text style={[s.small, { marginBottom: 8 }]}>Ne sıklıkla değişsin?</Text>
         <Row cols={3}>

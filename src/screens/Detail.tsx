@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -60,9 +60,23 @@ export function Detail({ q, t, today, st, remaining, onClose, onReview, onChange
         <Pressable onPress={remove} hitSlop={12}><Ionicons name="trash-outline" size={24} color={C.danger} /></Pressable>
       </View>
       <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 40 + insets.bottom }}>
-        <Pressable onPress={() => setZoom(imageUri(q.image))} style={s.imgWrap}>
-          <Image source={{ uri: imageUri(q.image) }} style={s.img} resizeMode="contain" />
-        </Pressable>
+        {q.kind === 'kart' ? (
+          <>
+            <View style={[s.face, { borderColor: '#60A5FA' }]}>
+              <Text style={[s.faceLabel, { color: '#60A5FA' }]}>ÖN YÜZ</Text>
+              <TextInput defaultValue={q.title} onEndEditing={(e) => set({ title: e.nativeEvent.text.trim() })} style={s.faceInput} multiline placeholder="Ön yüz" placeholderTextColor={C.muted} />
+            </View>
+            <View style={[s.face, { borderColor: C.success }]}>
+              <Text style={[s.faceLabel, { color: C.success }]}>ARKA YÜZ · cevap</Text>
+              <TextInput defaultValue={q.back} onEndEditing={(e) => set({ back: e.nativeEvent.text.trim() })} style={s.faceInput} multiline placeholder="Cevap" placeholderTextColor={C.muted} />
+            </View>
+          </>
+        ) : null}
+        {q.image ? (
+          <Pressable onPress={() => setZoom(imageUri(q.image))} style={s.imgWrap}>
+            <Image source={{ uri: imageUri(q.image) }} style={s.img} resizeMode="contain" />
+          </Pressable>
+        ) : null}
 
         <View style={s.info}>
           {!q.learned ? <Boxes box={q.box} accent={t.accent} /> : null}
@@ -137,6 +151,9 @@ const s = StyleSheet.create({
   infoText: { color: C.muted, fontSize: 13 },
   primary: { marginVertical: 14, borderRadius: 18, paddingVertical: 15, alignItems: 'center' },
   primaryText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  face: { backgroundColor: C.card, borderRadius: 18, borderWidth: 1.5, padding: 14, marginBottom: 10 },
+  faceLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
+  faceInput: { color: '#fff', fontSize: 19, fontWeight: '700', marginTop: 6, padding: 0 },
   secondary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderWidth: 1.5, borderRadius: 18, paddingVertical: 13, marginBottom: 14, backgroundColor: C.card },
   secondaryText: { color: C.text, fontSize: 15, fontWeight: '700' },
   note: { color: C.text, fontSize: 15, lineHeight: 21, marginBottom: 10 },

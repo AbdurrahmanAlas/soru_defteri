@@ -12,11 +12,11 @@ export type Settings = {
   intervalMin: number;        // bildirim sıklığı (dakika)
   startMin: number;           // günlük başlangıç saati (gece yarısından itibaren dakika, ör. 17:30 = 1050)
   endMin: number;             // günlük bitiş saati (dakika)
-  fillCards: boolean;         // tekrar sorusu bitince kalan saatlerde formül kartları gelsin
+  fillCards: boolean;         // tekrar sorusu bitince kalan saatlerde bilgi kartları gelsin
   notifySubjects: string[];   // bildirimi gelecek dersler; boşsa hepsi
   widgetIntervalMin: number;  // büyük widget'ta sorunun/kartın değişme aralığı (dakika)
   widgetSubjects: string[];   // büyük widget'ta gösterilecek dersler; boşsa hepsi
-  widgetContent: WidgetContent; // büyük widget'ta sorular mı, formül kartları mı, ikisi mi
+  widgetContent: WidgetContent; // büyük widget'ta sorular mı, bilgi kartları mı, ikisi mi
   theme: ThemeId;
   onboarded: boolean;
   askedNotify: boolean;       // ilk sorudan sonra bildirim izni soruldu mu

@@ -113,7 +113,7 @@ const LAY = load(ROOT + '/src/layout.ts');
 // ---- Soru deposu + plan
 (async () => {
   const today = D.dayOf(new Date(2027, 0, 10, 8, 0));
-  const base = { title: '', thumb: null, topic: '', tag: 'yanlis', image: 'x.jpg', answer: 'C', solutionImage: null, note: '' };
+  const base = { title: '', back: '', thumb: null, topic: '', tag: 'yanlis', image: 'x.jpg', answer: 'C', solutionImage: null, note: '' };
   const q1 = await Q.addQuestion({ ...base, kind: 'soru', subject: 'Matematik' }, today - 1, 'a');
   const q2 = await Q.addQuestion({ ...base, kind: 'soru', subject: 'Fizik' }, today - 1, 'b');
   const q3 = await Q.addQuestion({ ...base, kind: 'soru', subject: 'Matematik' }, today, 'c');
@@ -124,6 +124,9 @@ const LAY = load(ROOT + '/src/layout.ts');
   ok(Q.dueOn(all, today).map((x) => x.id).join() === 'a,b', 'bugün dünden eklenenler bekler');
   ok(Q.dueOn(all, today, ['Fizik']).map((x) => x.id).join() === 'b', 'ders süzgeci');
   ok(Q.displayName(k1) === 'Türev' && Q.displayName(q1) === 'Soru 1', 'görünen ad');
+  const t1 = { ...k1, back: '1071 · Alparslan', title: 'Malazgirt Savaşı', image: '' };
+  ok(Q.isTextCard(t1) && !Q.isTextCard(k1) && !Q.isTextCard(q1), 'yazıyla kart tanınır');
+  ok(P.reminderText(t1).title.includes('Malazgirt') && P.reminderText(t1).body.includes('Cevabını'), 'yazıyla kart bildirimi');
 
   await Q.recordAnswer('a', true, today);
   all = await Q.loadQuestions();
@@ -133,7 +136,7 @@ const LAY = load(ROOT + '/src/layout.ts');
   // Eski kayıt (kind alanı yok) "soru" sayılır
   const raw = JSON.parse(mem['questions.v1']); delete raw[0].kind; mem['questions.v1'] = JSON.stringify(raw);
   all = await Q.reloadQuestions();
-  ok(all[0].kind === 'soru' && all[0].title === '', 'eski kayıt geçişi');
+  ok(all[0].kind === 'soru' && all[0].title === '' && all.every((x) => x.back === ''), 'eski kayıt geçişi');
 
   // Bildirim planı
   const s = { ...S.DEFAULTS, enabled: true, intervalMin: 60, startMin: 17 * 60, endMin: 20 * 60, fillCards: true, notifySubjects: [] };

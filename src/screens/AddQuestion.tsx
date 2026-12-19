@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Card, Chip, Row, ScreenHeader, Segmented } from '../ui';
@@ -15,7 +15,7 @@ type Photo = { uri: string; width: number; height: number };
 /**
  * Ekle sekmesi.
  *  - Soru: fotoğraf alınır, "kaç soru var?" diye sorulur, sayfa sorulara (ve altlarındaki çözümlere) bölünür.
- *  - Formül kartı: fotoğraf kırpılır, başlık ve ders seçilir.
+ *  - Bilgi kartı: ön yüze soru/ipucu, arka yüze cevap yazılır (isteğe bağlı fotoğraf: harita, tablo, formül).
  */
 export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo, onAdded, onReward }: ScreenProps & {
   onAdded: () => void; onReward: () => void;
@@ -23,12 +23,13 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
   const [kind, setKind] = useState<Kind>('soru');
   const [page, setPage] = useState<Photo | null>(null);
   const [busy, setBusy] = useState(false);
-  // Formül kartı alanları
+  // Bilgi kartı alanları
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [title, setTitle] = useState('');
+  const [back, setBack] = useState('');
   const [subject, setSubject] = useState<string>(st.subjects[0] ?? 'Genel');
-  const [topic, setTopic] = useState('');
-  const [note, setNote] = useState('');
+  const [savedNote, setSavedNote] = useState<string | null>(null);
+  const frontRef = useRef<TextInput>(null);
 
   const full = !canAdd(questions.length, pro, bonus);
   const cap = capacity(pro, bonus);
@@ -46,7 +47,7 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
     setBusy(false);
   };
 
-  /** Formül kartı: sistemin kırpma ekranıyla alınır. */
+  /** Kart fotoğrafı: sistemin kırpma ekranıyla alınır. */
   const pickCard = async (src: PickSource) => {
     if (full) return;
     const r = await pickPhoto(src, true);
@@ -62,24 +63,30 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
     ]), 600);
   };
 
+  const cardReady = (!!title.trim() && !!back.trim()) || !!photo;
+
+  /** Kartı kaydeder; alanlar temizlenir, ders kalır: art arda hızlıca kart eklenebilir. */
   const saveCard = async () => {
-    if (!photo || busy) return;
+    if (!cardReady || busy) return;
     setBusy(true);
     const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
     let image: string | null = null, thumb: string | null = null;
     try {
-      image = await storePhoto(photo, id);
-      thumb = await storeThumb(photo, `${id}_w`);
-      await addQuestion({ kind: 'kart', title: title.trim() || topic.trim(), thumb, subject, topic: topic.trim(), tag: 'onemli', image, answer: null, solutionImage: null, note: note.trim() }, today, id);
+      if (photo) {
+        image = await storePhoto(photo, id);
+        thumb = await storeThumb(photo, `${id}_w`);
+      }
+      await addQuestion({ kind: 'kart', title: title.trim(), back: back.trim(), thumb, subject, topic: '', tag: 'onemli', image: image ?? '', answer: null, solutionImage: null, note: '' }, today, id);
     } catch {
       deletePhoto(image); deletePhoto(thumb);
       setBusy(false);
       return Alert.alert('Kaydedilemedi', 'Telefonda yer olduğundan emin olup tekrar dene.');
     }
     setBusy(false);
-    setPhoto(null); setTitle(''); setTopic(''); setNote('');
+    setSavedNote(`✓ “${title.trim() || 'Kart'}” kaydedildi. Sıradakini yazabilirsin.`);
+    setPhoto(null); setTitle(''); setBack('');
     onAdded();
-    Alert.alert('Kaydedildi ✓', 'Kart eklendi. Widget\'ta da görünecek.');
+    frontRef.current?.focus();
     askNotify();
   };
 
@@ -101,7 +108,7 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
       <ScreenHeader title="Ekle" subtitle={pro ? undefined : `${questions.length} / ${cap} hak kullanıldı`} emoji="📸" />
 
       <View style={{ marginBottom: 16 }}>
-        <Segmented<Kind> options={[{ id: 'soru', label: '📸 Soru' }, { id: 'kart', label: '🧮 Formül kartı' }]} value={kind} onChange={setKind} accent={t.accent} />
+        <Segmented<Kind> options={[{ id: 'soru', label: '📸 Soru' }, { id: 'kart', label: '💡 Bilgi kartı' }]} value={kind} onChange={setKind} accent={t.accent} />
       </View>
 
       {kind === 'soru' ? (
@@ -113,29 +120,39 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
         </>
       ) : (
         <>
+          <View style={s.cardFace}>
+            <Text style={s.faceLabel}>ÖN YÜZ · soru ya da ipucu</Text>
+            <TextInput ref={frontRef} value={title} onChangeText={(v) => { setTitle(v); setSavedNote(null); }} placeholder="örn. Malazgirt Savaşı"
+              placeholderTextColor={C.muted} style={s.faceInput} multiline returnKeyType="next" blurOnSubmit />
+          </View>
+          <View style={[s.cardFace, { borderColor: C.success }]}>
+            <Text style={[s.faceLabel, { color: C.success }]}>ARKA YÜZ · cevap</Text>
+            <TextInput value={back} onChangeText={setBack} placeholder="örn. 1071 · Alparslan, Bizans'a karşı" placeholderTextColor={C.muted}
+              style={s.faceInput} multiline />
+          </View>
+
           {photo ? (
             <View style={s.previewWrap}>
               <Image source={{ uri: photo.uri }} style={[s.preview, { aspectRatio: photo.width && photo.height ? photo.width / photo.height : 4 / 3 }]} resizeMode="contain" />
               <Pressable style={s.retake} onPress={() => setPhoto(null)}><Ionicons name="close" size={18} color="#fff" /></Pressable>
             </View>
           ) : (
-            <>
-              <BigButton icon="camera" label="Formülü çek" accent={t.accent} onPress={() => pickCard('camera')} />
-              <BigButton icon="images" label="Galeriden seç" accent={t.accent} onPress={() => pickCard('library')} />
-            </>
+            <Row>
+              <Chip label="📷 Fotoğraf ekle" on={false} onPress={() => pickCard('camera')} accent={t.accent} />
+              <Chip label="🖼️ Galeriden" on={false} onPress={() => pickCard('library')} accent={t.accent} />
+            </Row>
           )}
-          <Card title="Kart başlığı">
-            <TextInput value={title} onChangeText={setTitle} placeholder="örn. Türev kuralları" placeholderTextColor={C.muted} style={s.input} />
-          </Card>
-          <Card title="Ders ve konu">
+          <Text style={s.smallHint}>Fotoğraf isteğe bağlı: harita, tablo, formül. Yalnız fotoğrafla da kart olur.</Text>
+
+          <Card title="Ders">
             <Row>
               {st.subjects.map((x) => <Chip key={x} label={x} on={subject === x} onPress={() => setSubject(x)} accent={t.accent} />)}
             </Row>
-            <TextInput value={topic} onChangeText={setTopic} placeholder="Konu (isteğe bağlı)" placeholderTextColor={C.muted} style={[s.input, { marginTop: 12 }]} />
-            <TextInput value={note} onChangeText={setNote} placeholder="Not (isteğe bağlı)" placeholderTextColor={C.muted} style={[s.input, { marginTop: 12 }]} />
           </Card>
-          <Pressable style={[s.primary, { backgroundColor: photo ? t.accent : 'rgba(255,255,255,0.15)' }]} onPress={saveCard} disabled={!photo || busy}>
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryText}>{photo ? 'Kartı kaydet' : 'Önce fotoğraf ekle'}</Text>}
+
+          {savedNote ? <Text style={s.saved}>{savedNote}</Text> : null}
+          <Pressable style={[s.primary, { backgroundColor: cardReady ? t.accent : 'rgba(255,255,255,0.15)' }]} onPress={saveCard} disabled={!cardReady || busy}>
+            {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryText}>{cardReady ? 'Kartı kaydet' : 'Ön ve arka yüzü yaz'}</Text>}
           </Pressable>
         </>
       )}
@@ -171,6 +188,11 @@ const s = StyleSheet.create({
   previewWrap: { marginBottom: 14, borderRadius: 22, overflow: 'hidden', backgroundColor: '#000' },
   preview: { width: '100%', maxHeight: 420 },
   retake: { position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
+  cardFace: { backgroundColor: C.card, borderRadius: 20, borderWidth: 1.5, borderColor: '#60A5FA', padding: 14, marginBottom: 12 },
+  faceLabel: { color: '#60A5FA', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
+  faceInput: { color: '#fff', fontSize: 20, fontWeight: '700', marginTop: 6, minHeight: 44, padding: 0 },
+  smallHint: { color: C.muted, fontSize: 12, marginTop: 8, marginBottom: 14 },
+  saved: { color: C.success, fontSize: 14, fontWeight: '700', textAlign: 'center', marginBottom: 10 },
   input: { backgroundColor: C.chip, borderRadius: 14, borderWidth: 1, borderColor: C.cardBorder, color: C.text, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 },
   primary: { borderRadius: 20, paddingVertical: 16, alignItems: 'center', marginTop: 4, marginBottom: 10 },
   primaryText: { color: '#fff', fontSize: 17, fontWeight: '800' },

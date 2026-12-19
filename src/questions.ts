@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Box, Sched, initial, review, unlearn } from './leitner';
 
 export type Tag = 'yanlis' | 'onemli';
-/** soru: şıklı ya da şıksız soru · kart: formül / konu kartı (hatırladım / hatırlamadım ile tekrar) */
+/** soru: şıklı ya da şıksız soru · kart: bilgi kartı (yazıyla ön/arka yüz ve/veya fotoğraf; hatırladım / hatırlamadım ile tekrar) */
 export type Kind = 'soru' | 'kart';
 export type Choice = 'A' | 'B' | 'C' | 'D' | 'E';
 export const CHOICES: Choice[] = ['A', 'B', 'C', 'D', 'E'];
@@ -13,14 +13,15 @@ export type Attempt = { day: number; ok: boolean };
 export type Question = {
   id: string;
   kind: Kind;
-  title: string;            // kartın başlığı (ör. "Türev kuralları"); soruda ''
+  title: string;            // kartın ön yüzü (ör. "Malazgirt Savaşı" ya da "Türev kuralları"); soruda ''
+  back: string;             // kartın arka yüzü, yani cevabı (ör. "1071 – Alparslan"); yoksa ''
   thumb: string | null;     // widget için küçük kopya (yalnız kartlarda)
   no: number;               // öğrenciye görünen sıra numarası ("Soru 12")
   createdAt: number;
   subject: string;
   topic: string;            // isteğe bağlı konu etiketi ('' olabilir)
   tag: Tag;
-  image: string;            // soru fotoğrafının dosya adı (images.ts)
+  image: string;            // fotoğrafın dosya adı (images.ts); yazıyla kartta ''
   answer: Choice | null;    // doğru şık; yoksa öğrenci "bildim / bilemedim" ile kendini değerlendirir
   solutionImage: string | null;
   note: string;
@@ -39,7 +40,7 @@ export async function loadQuestions(): Promise<Question[]> {
   try {
     const raw = await AsyncStorage.getItem(KEY);
     // Kart özelliğinden önce kaydedilen sorular "soru" sayılır
-    cache = raw ? (JSON.parse(raw) as Question[]).map((q) => ({ ...q, kind: q.kind ?? 'soru', title: q.title ?? '', thumb: q.thumb ?? null })) : [];
+    cache = raw ? (JSON.parse(raw) as Question[]).map((q) => ({ ...q, kind: q.kind ?? 'soru', title: q.title ?? '', back: q.back ?? '', thumb: q.thumb ?? null })) : [];
   } catch {
     cache = [];
   }
@@ -65,7 +66,7 @@ export function subscribeQuestions(f: () => void) {
 
 const newId = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 
-export type NewQuestion = Pick<Question, 'kind' | 'title' | 'thumb' | 'subject' | 'topic' | 'tag' | 'image' | 'answer' | 'solutionImage' | 'note'>;
+export type NewQuestion = Pick<Question, 'kind' | 'title' | 'back' | 'thumb' | 'subject' | 'topic' | 'tag' | 'image' | 'answer' | 'solutionImage' | 'note'>;
 
 export async function addQuestion(q: NewQuestion, today: number, id = newId()): Promise<Question> {
   const all = await loadQuestions();
@@ -107,6 +108,9 @@ export async function restoreLearned(id: string, today: number) {
 
 /** Ekranda görünen ad: "Soru 12" ya da kart başlığı. */
 export const displayName = (q: Question) => (q.kind === 'kart' ? q.title || `Kart ${q.no}` : `Soru ${q.no}`);
+
+/** Yazıyla kart mı (ön yüzü ve cevabı yazılı)? Böyle kartta önce ön yüz görünür, "Göster" ile cevap açılır. */
+export const isTextCard = (q: Question) => q.kind === 'kart' && !!q.back;
 
 /** Bugün (ya da verilen günde) tekrar zamanı gelmiş sorular: önce en çok geciken, sonra düşük kutu. */
 export function dueOn(all: Question[], day: number, subjects?: string[]): Question[] {

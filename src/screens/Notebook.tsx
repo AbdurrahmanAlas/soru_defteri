@@ -29,7 +29,7 @@ export function Notebook({ st, t, pro, questions, today, openDetail }: ScreenPro
     .filter((x) => x.kind === kind && x.learned === learned)
     .filter((x) => !subject || x.subject === subject)
     .filter((x) => kind === 'kart' || tag === 'all' || x.tag === tag)
-    .filter((x) => !needle || `${x.subject} ${x.topic} ${x.title} ${x.note} ${x.no}`.toLocaleLowerCase('tr').includes(needle))
+    .filter((x) => !needle || `${x.subject} ${x.topic} ${x.title} ${x.back} ${x.note} ${x.no}`.toLocaleLowerCase('tr').includes(needle))
     .sort((a, b) => b.createdAt - a.createdAt);
 
   return (
@@ -41,7 +41,7 @@ export function Notebook({ st, t, pro, questions, today, openDetail }: ScreenPro
       ) : (
         <>
           <View style={{ marginBottom: 12 }}>
-            <Segmented<Kind> options={[{ id: 'soru', label: `📸 Sorular · ${questions.filter((x) => x.kind === 'soru').length}` }, { id: 'kart', label: `🧮 Kartlar · ${questions.filter((x) => x.kind === 'kart').length}` }]} value={kind} onChange={setKind} accent={t.accent} />
+            <Segmented<Kind> options={[{ id: 'soru', label: `📸 Sorular · ${questions.filter((x) => x.kind === 'soru').length}` }, { id: 'kart', label: `💡 Kartlar · ${questions.filter((x) => x.kind === 'kart').length}` }]} value={kind} onChange={setKind} accent={t.accent} />
           </View>
           <TextInput value={q} onChangeText={setQ} placeholder="Ara: konu, not, soru no" placeholderTextColor={C.muted} style={s.search} />
           <View style={{ marginBottom: 10 }}>
@@ -62,10 +62,12 @@ export function Notebook({ st, t, pro, questions, today, openDetail }: ScreenPro
           {list.length === 0 ? <Text style={s.empty}>Bu filtrede soru yok.</Text> : null}
           {list.map((x) => (
             <Pressable key={x.id} style={s.item} onPress={() => openDetail(x.id)}>
-              <Image source={{ uri: imageUri(x.image) }} style={s.thumb} />
+              {x.image ? <Image source={{ uri: imageUri(x.image) }} style={s.thumb} /> : (
+                <View style={[s.thumb, s.textThumb, { borderColor: t.accent }]}><Text style={{ fontSize: 26 }}>💡</Text></View>
+              )}
               <View style={{ flex: 1 }}>
                 <Text style={s.title}>{subjectEmoji(x.subject)} {x.subject} · {displayName(x)}</Text>
-                {x.topic && x.topic !== x.title ? <Text style={s.topic} numberOfLines={1}>{x.topic}</Text> : null}
+                {x.back ? <Text style={s.topic} numberOfLines={1}>{x.back}</Text> : x.topic && x.topic !== x.title ? <Text style={s.topic} numberOfLines={1}>{x.topic}</Text> : null}
                 <View style={s.meta}>
                   {x.kind === 'soru' ? <Text style={[s.tag, { color: TAG_COLOR[x.tag], borderColor: TAG_COLOR[x.tag] }]}>{TAG_LABEL[x.tag]}</Text> : null}
                   {!x.learned ? <Boxes box={x.box} accent={t.accent} /> : null}
@@ -96,6 +98,7 @@ const s = StyleSheet.create({
   search: { backgroundColor: C.chip, borderRadius: 16, borderWidth: 1, borderColor: C.cardBorder, color: C.text, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, marginBottom: 12 },
   empty: { color: C.muted, textAlign: 'center', marginVertical: 20 },
   item: { flexDirection: 'row', gap: 12, backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.cardBorder, padding: 10, marginBottom: 10, alignItems: 'center' },
+  textThumb: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, backgroundColor: 'rgba(255,255,255,0.06)' },
   thumb: { width: 72, height: 72, borderRadius: 12, backgroundColor: '#000' },
   title: { color: C.text, fontSize: 15, fontWeight: '700' },
   topic: { color: C.muted, fontSize: 13, marginTop: 2 },

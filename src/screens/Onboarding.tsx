@@ -9,7 +9,7 @@ import { Settings } from '../storage';
 
 const STEPS = [
   { e: '📸', t: 'Fotoğrafını çek', d: 'Yanlış yaptığın, çözemediğin ya da önemli bulduğun soruyu çek, dersini seç.' },
-  { e: '🧮', t: 'Formül kartı yap', d: 'Formülleri ve konu özetlerini kart olarak ekle, widget\'ta sırayla görsün.' },
+  { e: '💡', t: 'Bilgi kartı yap', d: 'Tarih, coğrafya, formül… Önüne soruyu, arkasına cevabı yaz; widget\'ta sırayla görsün.' },
   { e: '🔁', t: 'Unutmadan tekrar et', d: 'Sorular 1, 3, 7, 14 ve 30 gün sonra bildirimle geri gelir. Bildiğin seyrekleşir.' },
 ];
 

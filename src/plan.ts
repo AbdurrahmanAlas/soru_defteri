@@ -19,7 +19,7 @@ export function slotsOfDay(s: Settings): number[] {
   return out;
 }
 
-/** Formül kartları (widget ve boş bildirim saatleri için), ders süzgeciyle. */
+/** Bilgi kartları (widget ve boş bildirim saatleri için), ders süzgeciyle. */
 export function cardsFor(all: Question[], subjects: string[]): Question[] {
   return all.filter((q) => q.kind === 'kart' && (!subjects.length || subjects.includes(q.subject))).sort((a, b) => a.no - b.no);
 }
@@ -27,7 +27,7 @@ export function cardsFor(all: Question[], subjects: string[]): Question[] {
 /**
  * Önümüzdeki günlerin bildirimleri. Seçilen saat aralığında her `intervalMin` dakikada bir bildirim gelir:
  * önce o gün tekrar zamanı gelmiş sorular ve kartlar (her biri günde bir kez), bunlar bitince ve
- * `fillCards` açıksa formül kartları sırayla döner.
+ * `fillCards` açıksa bilgi kartları sırayla döner.
  */
 export function planReminders(all: Question[], s: Settings, now: Date = new Date()): Reminder[] {
   if (!s.enabled) return [];
@@ -52,13 +52,13 @@ export function planReminders(all: Question[], s: Settings, now: Date = new Date
 }
 
 export function reminderText(q: Question) {
-  if (q.kind === 'kart') return { title: `🧮 ${q.subject} · ${q.title || `Kart ${q.no}`}`, body: 'Hatırlıyor musun? Dokun, kontrol et.' };
+  if (q.kind === 'kart') return { title: `💡 ${q.subject} · ${q.title || `Kart ${q.no}`}`, body: q.back ? 'Cevabını hatırlıyor musun? Dokun, kontrol et.' : 'Hatırlıyor musun? Dokun, kontrol et.' };
   const topic = q.topic ? ` · ${q.topic}` : '';
   return { title: `${q.tag === 'onemli' ? '⭐' : '📘'} ${q.subject} · Soru ${q.no}${topic}`, body: 'Çözmek için dokun.' };
 }
 
 /**
- * Büyük widget'ta dönecek içerik: ayara göre sorular (öğrenilmemiş), formül kartları ya da ikisi.
+ * Büyük widget'ta dönecek içerik: ayara göre sorular (öğrenilmemiş), bilgi kartları ya da ikisi.
  * Önce bugün tekrar zamanı gelenler, sonra diğerleri; her grup soru numarasına göre.
  */
 export function widgetItems(all: Question[], s: Settings, today: number): Question[] {

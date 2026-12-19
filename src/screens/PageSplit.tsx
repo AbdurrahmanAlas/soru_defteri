@@ -127,7 +127,7 @@ export function PageSplit({ page, st, t, today, remaining, onClose, defaults }: 
         try {
           thumb = await storeCrop(page, questionRect(c), `${id}_w`, THUMB_EDGE, THUMB_QUALITY);
           sol = solRect ? await storeCrop(page, solRect, `${id}_c`) : null;
-          await addQuestion({ kind: 'soru', title: '', thumb, subject, topic: topic.trim(), tag, image, answer: c.answer, solutionImage: sol, note: '' }, today, id);
+          await addQuestion({ kind: 'soru', title: '', back: '', thumb, subject, topic: topic.trim(), tag, image, answer: c.answer, solutionImage: sol, note: '' }, today, id);
         } catch (e) {
           deletePhoto(image); deletePhoto(sol); deletePhoto(thumb);
           throw e;
