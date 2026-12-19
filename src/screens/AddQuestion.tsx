@@ -29,7 +29,7 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
   const [back, setBack] = useState('');
   const [subject, setSubject] = useState<string>(st.subjects[0] ?? 'Genel');
   const [savedNote, setSavedNote] = useState<string | null>(null);
-  const frontRef = useRef<TextInput>(null);
+  const frontRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const full = !canAdd(questions.length, pro, bonus);
   const cap = capacity(pro, bonus);
