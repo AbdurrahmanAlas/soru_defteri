@@ -6,9 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card, Chip, Row, Segmented } from '../ui';
 import { C, Theme } from '../theme';
 import { CHOICES, Tag, addQuestion } from '../questions';
-import { deletePhoto, storeCrop } from '../images';
+import { THUMB_EDGE, THUMB_QUALITY, deletePhoto, storeCrop } from '../images';
 import { Cell, Edge, PRESETS, DEFAULT_SPLIT, dragCell, gridCells, questionRect, solutionRect } from '../pageGrid';
 import { Settings } from '../storage';
+
+const COUNTS: { n: number; preset: string }[] = [
+  { n: 1, preset: '1x1' }, { n: 2, preset: '1x2' }, { n: 4, preset: '2x2' }, { n: 6, preset: '2x3' },
+];
 
 type Page = { uri: string; width: number; height: number };
 const HANDLE = 30;   // tutamağın dokunma alanı (px); Android çerçeve dışındaki dokunuşu almadığı için içeride durur
@@ -35,18 +39,20 @@ function Handle({ style, onStart, onMove, children }: {
  * Sayfadan çoklu soru: sayfa fotoğrafı ızgaraya bölünür; her çerçevenin üstü soru, ayırma çizgisinin altı çözüm.
  * Kaydedince her çerçeve ayrı bir soru olur, çözüm kısmı o sorunun çözüm fotoğrafı olur.
  */
-export function PageSplit({ page, st, t, update, today, remaining, onClose }: {
-  page: Page; st: Settings; t: Theme; update: (p: Partial<Settings>) => Promise<void>; today: number;
-  remaining: number; onClose: (saved: number) => void;
+export function PageSplit({ page, st, t, today, remaining, onClose, defaults }: {
+  page: Page; st: Settings; t: Theme; today: number; remaining: number; onClose: (saved: number) => void;
+  /** Var olan bir soruyu bölerken: ders, konu ve etiket ondan gelir. */
+  defaults?: { subject: string; topic: string; tag: Tag };
 }) {
   const insets = useSafeAreaInsets();
-  const [cells, setCells] = useState<Cell[]>(() => gridCells(2, 2));
+  const [step, setStep] = useState<'count' | 'edit'>('count');
+  const [cells, setCells] = useState<Cell[]>([]);
   const [preset, setPreset] = useState('2x2');
   const [sel, setSel] = useState(0);
   const [box, setBox] = useState({ w: 0, h: 0 });
-  const [subject, setSubject] = useState(st.subjects[0] ?? 'Genel');
-  const [topic, setTopic] = useState('');
-  const [tag, setTag] = useState<Tag>('yanlis');
+  const [subject, setSubject] = useState(defaults?.subject ?? st.subjects[0] ?? 'Genel');
+  const [topic, setTopic] = useState(defaults?.topic ?? '');
+  const [tag, setTag] = useState<Tag>(defaults?.tag ?? 'yanlis');
   const [saving, setSaving] = useState(false);
   const startRef = useRef<Cell | null>(null);
 
@@ -59,8 +65,10 @@ export function PageSplit({ page, st, t, update, today, remaining, onClose }: {
   const applyPreset = (id: string) => {
     const p = PRESETS.find((x) => x.id === id)!;
     setPreset(id);
-    setCells(gridCells(p.cols, p.rows));
+    // Tek soruda çerçeve bütün fotoğraf, çözüm kısmı kapalı başlar
+    setCells(id === '1x1' ? gridCells(1, 1, false) : gridCells(p.cols, p.rows));
     setSel(0);
+    setStep('edit');
   };
   const patchSel = (patch: Partial<Cell>) => setCells((cs) => cs.map((c, i) => (i === sel ? { ...c, ...patch } : c)));
   const removeSel = () => {
@@ -97,11 +105,13 @@ export function PageSplit({ page, st, t, update, today, remaining, onClose }: {
         const image = await storeCrop(page, questionRect(c), id);
         const solRect = solutionRect(c);
         let sol: string | null = null;
+        let thumb: string | null = null;
         try {
+          thumb = await storeCrop(page, questionRect(c), `${id}_w`, THUMB_EDGE, THUMB_QUALITY);
           sol = solRect ? await storeCrop(page, solRect, `${id}_c`) : null;
-          await addQuestion({ kind: 'soru', title: '', thumb: null, subject, topic: topic.trim(), tag, image, answer: c.answer, solutionImage: sol, note: '' }, today, id);
+          await addQuestion({ kind: 'soru', title: '', thumb, subject, topic: topic.trim(), tag, image, answer: c.answer, solutionImage: sol, note: '' }, today, id);
         } catch (e) {
-          deletePhoto(image); deletePhoto(sol);
+          deletePhoto(image); deletePhoto(sol); deletePhoto(thumb);
           throw e;
         }
         saved++;
@@ -123,14 +133,16 @@ export function PageSplit({ page, st, t, update, today, remaining, onClose }: {
       <LinearGradient colors={[t.bg1, t.bg2]} style={{ flex: 1, paddingTop: insets.top }}>
         <View style={s.top}>
           <Pressable onPress={() => onClose(0)} hitSlop={12}><Ionicons name="close" size={28} color="#fff" /></Pressable>
-          <Text style={s.topTitle}>Sayfayı soruya böl</Text>
+          <Text style={s.topTitle}>{step === 'count' ? 'Soruları ayır' : 'Çerçeveleri ayarla'}</Text>
           <View style={{ width: 28 }} />
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.presets}>
-          {PRESETS.map((p) => <Chip key={p.id} label={p.label} on={preset === p.id} onPress={() => applyPreset(p.id)} accent={t.accent} />)}
-          <Chip label="+ Çerçeve" on={false} onPress={addCell} accent={t.accent} />
-        </ScrollView>
+        {step === 'edit' ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.presets} style={{ flexGrow: 0 }}>
+            {PRESETS.map((p) => <Chip key={p.id} label={p.label} on={preset === p.id} onPress={() => applyPreset(p.id)} accent={t.accent} />)}
+            <Chip label="+ Çerçeve" on={false} onPress={addCell} accent={t.accent} />
+          </ScrollView>
+        ) : null}
 
         <View style={s.pageArea} onLayout={onLayout}>
           {dispW > 0 ? (
@@ -175,6 +187,18 @@ export function PageSplit({ page, st, t, update, today, remaining, onClose }: {
           ) : null}
         </View>
 
+        {step === 'count' ? (
+          <View style={{ padding: 16, paddingBottom: 24 + insets.bottom }}>
+            <Text style={s.countTitle}>Bu fotoğrafta kaç soru var?</Text>
+            <View style={s.countRow}>
+              {COUNTS.map((c) => (
+                <Pressable key={c.n} style={[s.countBtn, { borderColor: t.accent }]} onPress={() => applyPreset(c.preset)}>
+                  <Text style={s.countNum}>{c.n}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24 + insets.bottom }} keyboardShouldPersistTaps="handled">
           {cur ? (
             <Card title={`Soru ${sel + 1}`} hint="Mavi kısım soru, yeşil kısım çözüm. Kenarlardaki noktaları ve yeşil çizgiyi sürükleyerek ayarla.">
@@ -198,9 +222,10 @@ export function PageSplit({ page, st, t, update, today, remaining, onClose }: {
           </Card>
 
           <Pressable style={[s.primary, { backgroundColor: t.accent }]} onPress={save} disabled={saving}>
-            {saving ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryText}>{cells.length} soruyu kaydet</Text>}
+            {saving ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryText}>{cells.length === 1 ? 'Soruyu kaydet' : `${cells.length} soruyu kaydet`}</Text>}
           </Pressable>
         </ScrollView>
+        )}
       </LinearGradient>
     </Modal>
   );
@@ -220,6 +245,10 @@ const s = StyleSheet.create({
   hSplit: { position: 'absolute', left: 0, height: HANDLE, justifyContent: 'center', alignItems: 'center' },
   splitLine: { position: 'absolute', left: 0, right: 0, height: 2 },
   splitKnob: { width: 26, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  countTitle: { color: '#fff', fontSize: 20, fontWeight: '900', textAlign: 'center', marginBottom: 14 },
+  countRow: { flexDirection: 'row', gap: 12 },
+  countBtn: { flex: 1, height: 72, borderRadius: 20, borderWidth: 2, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  countNum: { color: '#fff', fontSize: 30, fontWeight: '900' },
   small: { color: C.muted, fontSize: 13, marginTop: 12, marginBottom: 8 },
   remove: { color: C.danger, fontWeight: '700', marginTop: 12 },
   input: { backgroundColor: C.chip, borderRadius: 14, borderWidth: 1, borderColor: C.cardBorder, color: C.text, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, marginTop: 12 },

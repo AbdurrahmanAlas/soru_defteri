@@ -57,12 +57,25 @@ export function reminderText(q: Question) {
   return { title: `${q.tag === 'onemli' ? '⭐' : '📘'} ${q.subject} · Soru ${q.no}${topic}`, body: 'Çözmek için dokun.' };
 }
 
-/** Formül widget'ında şu an gösterilecek kart: her `widgetIntervalMin` dakikada bir sıradaki karta geçer. */
-export function widgetCard(all: Question[], s: Settings, now: number, offset: number): { card: Question | null; index: number; total: number } {
-  const cards = cardsFor(all, s.widgetSubjects);
-  if (!cards.length) return { card: null, index: 0, total: 0 };
+/**
+ * Büyük widget'ta dönecek içerik: ayara göre sorular (öğrenilmemiş), formül kartları ya da ikisi.
+ * Önce bugün tekrar zamanı gelenler, sonra diğerleri; her grup soru numarasına göre.
+ */
+export function widgetItems(all: Question[], s: Settings, today: number): Question[] {
+  const subj = s.widgetSubjects;
+  const items = all.filter((q) =>
+    (!subj.length || subj.includes(q.subject)) &&
+    (q.kind === 'kart' ? s.widgetContent !== 'sorular' : s.widgetContent !== 'kartlar' && !q.learned));
+  const due = (q: Question) => (!q.learned && q.due <= today ? 0 : 1);
+  return items.sort((a, b) => due(a) - due(b) || a.no - b.no);
+}
+
+/** Büyük widget'ta şu an gösterilecek soru/kart: her `widgetIntervalMin` dakikada bir sıradakine geçer; oklar `offset` ile kaydırır. */
+export function widgetCard(all: Question[], s: Settings, now: number, offset: number, today = dayOf(new Date(now))): { card: Question | null; index: number; total: number } {
+  const items = widgetItems(all, s, today);
+  if (!items.length) return { card: null, index: 0, total: 0 };
   const step = Math.max(5, s.widgetIntervalMin) * 60000;
   const raw = Math.floor(now / step) + offset;
-  const index = ((raw % cards.length) + cards.length) % cards.length;
-  return { card: cards[index], index, total: cards.length };
+  const index = ((raw % items.length) + items.length) % items.length;
+  return { card: items[index], index, total: items.length };
 }

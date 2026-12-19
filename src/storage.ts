@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemeId } from './theme';
 import { DEFAULT_SUBJECTS, ExamId } from './subjects';
 
+export type WidgetContent = 'sorular' | 'kartlar' | 'hepsi';
+
 export type Settings = {
   exam: ExamId;               // sınav türü (hazır ders listesi ve geri sayım için)
   subjects: string[];         // öğrencinin dersleri (sırası listede korunur)
@@ -12,8 +14,9 @@ export type Settings = {
   endMin: number;             // günlük bitiş saati (dakika)
   fillCards: boolean;         // tekrar sorusu bitince kalan saatlerde formül kartları gelsin
   notifySubjects: string[];   // bildirimi gelecek dersler; boşsa hepsi
-  widgetIntervalMin: number;  // formül widget'ında kartın değişme aralığı (dakika)
-  widgetSubjects: string[];   // formül widget'ında gösterilecek dersler; boşsa hepsi
+  widgetIntervalMin: number;  // büyük widget'ta sorunun/kartın değişme aralığı (dakika)
+  widgetSubjects: string[];   // büyük widget'ta gösterilecek dersler; boşsa hepsi
+  widgetContent: WidgetContent; // büyük widget'ta sorular mı, formül kartları mı, ikisi mi
   theme: ThemeId;
   onboarded: boolean;
   askedNotify: boolean;       // ilk sorudan sonra bildirim izni soruldu mu
@@ -31,6 +34,7 @@ export const DEFAULTS: Settings = {
   notifySubjects: [],
   widgetIntervalMin: 30,
   widgetSubjects: [],
+  widgetContent: 'hepsi',
   theme: 'ocean',
   onboarded: false,
   askedNotify: false,
@@ -78,7 +82,7 @@ export async function saveStreak(s: Streak) {
   await AsyncStorage.setItem(STREAK_KEY, JSON.stringify(s));
 }
 
-// ── Formül widget'ında oklarla ileri/geri gidilen kart sayısı ────────────────
+// ── Büyük widget: oklarla kaydırma ve "Cevabı göster" durumu ──────────────────
 const OFFSET_KEY = 'widget.offset';
 export async function getOffset(): Promise<number> {
   try { return parseInt((await AsyncStorage.getItem(OFFSET_KEY)) ?? '0', 10) || 0; } catch { return 0; }
@@ -87,4 +91,14 @@ export async function bumpOffset(delta: number): Promise<number> {
   const v = (await getOffset()) + delta;
   await AsyncStorage.setItem(OFFSET_KEY, String(v));
   return v;
+}
+
+/** Widget'ta cevabı açılan sorunun kimliği (soru değişince kendiliğinden kapanmış sayılır). */
+const REVEAL_KEY = 'widget.reveal';
+export async function getReveal(): Promise<string | null> {
+  try { return await AsyncStorage.getItem(REVEAL_KEY); } catch { return null; }
+}
+export async function setReveal(id: string | null) {
+  if (id) await AsyncStorage.setItem(REVEAL_KEY, id);
+  else await AsyncStorage.removeItem(REVEAL_KEY);
 }

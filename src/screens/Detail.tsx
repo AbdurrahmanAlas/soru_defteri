@@ -1,21 +1,42 @@
 import React, { useState } from 'react';
-import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card, Chip, Row, Segmented } from '../ui';
 import { C, Theme } from '../theme';
 import { CHOICES, Question, Tag, deleteQuestion, displayName, restoreLearned, updateQuestion } from '../questions';
-import { deletePhoto, imageUri } from '../images';
+import { deletePhoto, imageUri, preparePage } from '../images';
+import { Settings } from '../storage';
+import { PageSplit } from './PageSplit';
 import { subjectEmoji } from '../subjects';
 import { Boxes, dueLabel } from './Notebook';
 
 /** Tek sorunun ayrıntısı: büyük fotoğraf, etiket ve cevap düzenleme, silme, arşivden geri alma. */
-export function Detail({ q, t, today, subjects, onClose, onReview, onChanged }: {
-  q: Question; t: Theme; today: number; subjects: string[]; onClose: () => void; onReview: (id: string) => void; onChanged: () => void;
+export function Detail({ q, t, today, st, remaining, onClose, onReview, onChanged }: {
+  q: Question; t: Theme; today: number; st: Settings; remaining: number; onClose: () => void; onReview: (id: string) => void; onChanged: () => void;
 }) {
+  const subjects = st.subjects;
   const insets = useSafeAreaInsets();
   const [zoom, setZoom] = useState<string | null>(null);
+  const [page, setPage] = useState<{ uri: string; width: number; height: number } | null>(null);
+  const [preparing, setPreparing] = useState(false);
+
+  /** Tek parça kaydedilmiş sayfayı sorulara böler; bölünce eski parça silinir. */
+  const split = async () => {
+    setPreparing(true);
+    try { setPage(await preparePage({ uri: imageUri(q.image) })); } catch { Alert.alert('Fotoğraf açılamadı'); }
+    setPreparing(false);
+  };
+  const afterSplit = async (n: number) => {
+    setPage(null);
+    if (n <= 0) return;
+    const gone = await deleteQuestion(q.id);
+    deletePhoto(gone?.image); deletePhoto(gone?.solutionImage); deletePhoto(gone?.thumb);
+    onChanged();
+    onClose();
+    Alert.alert('Bölündü ✓', `${n} ayrı soru oluştu, eski tek parça silindi.`);
+  };
   const tries = q.history.length;
   const wrong = q.history.filter((h) => !h.ok).length;
 
@@ -59,6 +80,13 @@ export function Detail({ q, t, today, subjects, onClose, onReview, onChanged }: 
           </Pressable>
         )}
 
+        {q.kind === 'soru' ? (
+          <Pressable style={[s.secondary, { borderColor: t.accent }]} onPress={split} disabled={preparing}>
+            {preparing ? <ActivityIndicator color={t.accent} /> : <Ionicons name="grid-outline" size={20} color={t.accent} />}
+            <Text style={s.secondaryText}>Bu fotoğrafı sorulara böl</Text>
+          </Pressable>
+        ) : null}
+
         {q.kind === 'soru' ? (<>
         <Card title="Etiket">
           <Segmented<Tag> options={[{ id: 'yanlis', label: '❌ Yanlış' }, { id: 'onemli', label: '⭐ Önemli' }]} value={q.tag} onChange={(v) => set({ tag: v })} accent={t.accent} />
@@ -86,6 +114,11 @@ export function Detail({ q, t, today, subjects, onClose, onReview, onChanged }: 
         ) : null}
       </ScrollView>
 
+      {page ? (
+        <PageSplit page={page} st={st} t={t} today={today} remaining={remaining + 1} onClose={afterSplit}
+          defaults={{ subject: q.subject, topic: q.topic, tag: q.tag }} />
+      ) : null}
+
       <Modal visible={!!zoom} transparent animationType="fade" onRequestClose={() => setZoom(null)}>
         <Pressable style={{ flex: 1, backgroundColor: '#000' }} onPress={() => setZoom(null)}>
           {zoom ? <Image source={{ uri: zoom }} style={{ width: '100%', height: '100%' }} resizeMode="contain" /> : null}
@@ -104,6 +137,8 @@ const s = StyleSheet.create({
   infoText: { color: C.muted, fontSize: 13 },
   primary: { marginVertical: 14, borderRadius: 18, paddingVertical: 15, alignItems: 'center' },
   primaryText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  secondary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderWidth: 1.5, borderRadius: 18, paddingVertical: 13, marginBottom: 14, backgroundColor: C.card },
+  secondaryText: { color: C.text, fontSize: 15, fontWeight: '700' },
   note: { color: C.text, fontSize: 15, lineHeight: 21, marginBottom: 10 },
   solImg: { width: '100%', height: 260, borderRadius: 12, backgroundColor: '#000' },
 });

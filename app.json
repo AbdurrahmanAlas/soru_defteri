@@ -51,8 +51,8 @@
           "widgets": [
             {
               "name": "TodayWidget",
-              "label": "Soru Defteri",
-              "description": "Bugün tekrar edilecek soru sayısını ana ekranda göster",
+              "label": "Bugün",
+              "description": "Bugün tekrar bekleyen soru sayısı",
               "minWidth": "180dp",
               "minHeight": "110dp",
               "targetCellWidth": 3,
@@ -64,16 +64,16 @@
             },
             {
               "name": "FormulaWidget",
-              "label": "Formül kartları",
-              "description": "Formül kartlarını ana ekranda sırayla göster",
+              "label": "Soru ve cevap",
+              "description": "Tek soruyu büyük göster, dokununca cevabı aç",
               "minWidth": "250dp",
-              "minHeight": "180dp",
+              "minHeight": "250dp",
               "targetCellWidth": 4,
-              "targetCellHeight": 3,
+              "targetCellHeight": 4,
               "resizeMode": "horizontal|vertical",
               "widgetCategory": "home_screen",
               "updatePeriodMillis": 1800000,
-              "previewImage": "./assets/formula-widget-preview.png"
+              "previewImage": "./assets/question-widget-preview.png"
             }
           ]
         }

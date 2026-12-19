@@ -2,7 +2,7 @@ import { Settings } from '../storage';
 import { Theme } from '../theme';
 import { Question } from '../questions';
 
-export type Tab = 'today' | 'add' | 'notebook' | 'remind' | 'more';
+export type Tab = 'today' | 'add' | 'notebook' | 'settings';
 
 export type ScreenProps = {
   st: Settings;

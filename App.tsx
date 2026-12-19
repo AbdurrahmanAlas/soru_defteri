@@ -9,10 +9,9 @@ import { DEFAULTS, Settings, bumpStreak, liveStreak, loadSettings, loadStreak, s
 import { ensurePermission, permissionGranted, qidOf, rescheduleAll, scheduledCount, sendTest } from './src/scheduler';
 import { refreshWidgets } from './src/widget/refresh';
 import { themeOf } from './src/theme';
-import { Backdrop } from './src/Backdrop';
 import { buyPro, initBilling, loadPro, restorePro } from './src/pro';
 import { loadAdmin, setAdmin } from './src/proStore';
-import { loadBonus } from './src/limits';
+import { capacity, loadBonus } from './src/limits';
 import { Question, loadQuestions, subscribeQuestions } from './src/questions';
 import { dayOf } from './src/dates';
 import { Tab } from './src/screens/types';
@@ -29,8 +28,7 @@ const TABS: { id: Tab; label: string; icon: keyof typeof Ionicons.glyphMap }[] =
   { id: 'today', label: 'Bugün', icon: 'sunny' },
   { id: 'add', label: 'Ekle', icon: 'add-circle' },
   { id: 'notebook', label: 'Defterim', icon: 'library' },
-  { id: 'remind', label: 'Bildirim', icon: 'notifications' },
-  { id: 'more', label: 'Daha fazla', icon: 'ellipsis-horizontal-circle' },
+  { id: 'settings', label: 'Ayarlar', icon: 'settings' },
 ];
 
 /** Bildirim planını etkileyen ayarlar değişti mi? */
@@ -213,14 +211,17 @@ function Main() {
   return (
     <LinearGradient colors={[t.bg1, t.bg2]} style={[s.root, { paddingTop: insets.top }]}>
       <StatusBar style="light" />
-      <Backdrop t={t} />
       <ScrollView ref={scrollRef} contentContainerStyle={[s.content, { paddingBottom: 110 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Animated.View style={{ opacity: pageAnim, transform: [{ translateX: pageAnim.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) }] }}>
           {tab === 'today' && <Today {...props} streak={streak} />}
           {tab === 'add' && <AddQuestion {...props} onAdded={() => {}} onReward={onReward} />}
           {tab === 'notebook' && <Notebook {...props} />}
-          {tab === 'remind' && <Reminders {...props} granted={granted} count={count} onTest={onTest} />}
-          {tab === 'more' && <More {...props} price={price} onBuy={onBuy} onRestore={onRestore} onReward={onReward} admin={admin} onAdmin={onAdmin} />}
+          {tab === 'settings' && (
+            <>
+              <Reminders {...props} granted={granted} count={count} onTest={onTest} />
+              <More {...props} price={price} onBuy={onBuy} onRestore={onRestore} onReward={onReward} admin={admin} onAdmin={onAdmin} />
+            </>
+          )}
         </Animated.View>
       </ScrollView>
 
@@ -231,7 +232,7 @@ function Main() {
       </View>
 
       {detailQ ? (
-        <Detail q={detailQ} t={t} today={today} subjects={st.subjects} onClose={() => setDetail(null)} onChanged={() => {}}
+        <Detail q={detailQ} t={t} today={today} st={st} remaining={capacity(pro, bonus) - questions.length} onClose={() => setDetail(null)} onChanged={() => {}}
           onReview={(id) => setReview([id])} />
       ) : null}
       {review ? (

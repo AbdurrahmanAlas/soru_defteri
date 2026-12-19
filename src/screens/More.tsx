@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Card, Chip, Row, ScreenHeader, Swatches } from '../ui';
+import { Card, Chip, Row, Swatches } from '../ui';
 import { C, THEMES } from '../theme';
 import { DEFAULT_SUBJECTS, EXAMS, ExamId } from '../subjects';
 import { subjectStats, weakest } from '../stats';
@@ -53,8 +53,6 @@ export function More({ st, t, update, pro, questions, bonus, price, onBuy, onRes
 
   return (
     <View>
-      <ScreenHeader title="Daha fazla" emoji="⚙️" />
-
       <Card title="İstatistik" icon="stats-chart" hint={questions.length ? (weak ? `En çok hata yapılan ders: ${weak.subject} (%${Math.round(weak.wrongRate * 100)} yanlış)` : 'Tekrar yaptıkça en zayıf dersin burada görünür.') : 'Soru ekledikçe ders ders istatistik burada görünür.'}>
         {stats.length ? (
           <View>

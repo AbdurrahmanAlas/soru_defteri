@@ -1,6 +1,7 @@
 import React from 'react';
 import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
-import { bumpOffset, getOffset, loadSettings } from '../storage';
+import { bumpOffset, getOffset, getReveal, loadSettings, setReveal } from '../storage';
+import { widgetCard } from '../plan';
 import { reloadQuestions } from '../questions';
 import { dayOf } from '../dates';
 import { TodayWidget } from './TodayWidget';
@@ -12,13 +13,19 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
   if (props.widgetAction === 'WIDGET_DELETED') return;
 
   if (name === 'FormulaWidget') {
+    const [settings, all] = await Promise.all([loadSettings(), reloadQuestions()]);
     if (props.widgetAction === 'WIDGET_CLICK') {
-      if (props.clickAction === 'NEXT') await bumpOffset(1);
-      else if (props.clickAction === 'PREV') await bumpOffset(-1);
+      const a = props.clickAction;
+      if (a === 'NEXT' || a === 'PREV') { await bumpOffset(a === 'NEXT' ? 1 : -1); await setReveal(null); }
+      else if (a === 'REVEAL') {
+        // O an ekrandaki sorunun cevabı açılır
+        const { card } = widgetCard(all, settings, Date.now(), await getOffset());
+        await setReveal(card?.id ?? null);
+      } else if (a === 'HIDE') await setReveal(null);
       else return;
     }
-    const [settings, all, offset] = await Promise.all([loadSettings(), reloadQuestions(), getOffset()]);
-    props.renderWidget(renderFormula(all, settings, offset, props.widgetInfo.width, props.widgetInfo.height));
+    const [offset, reveal] = await Promise.all([getOffset(), getReveal()]);
+    props.renderWidget(renderFormula(all, settings, offset, reveal, props.widgetInfo.width, props.widgetInfo.height));
     return;
   }
 

@@ -56,9 +56,11 @@ export async function storePhoto(src: { uri: string; width: number; height: numb
   return file;
 }
 
-const THUMB_EDGE = 480;  // widget kopyası: küçük tutulur (widget'a veri olarak gönderilir)
+// Widget kopyası: widget'ta büyük ve net görünecek kadar, ama widget'a veri olarak gönderilebilecek kadar küçük
+export const THUMB_EDGE = 720;
+export const THUMB_QUALITY = 0.75;
 
-/** Formül widget'ı için küçük kopya kaydeder. Dosya adını döner. */
+/** Widget için küçük kopya kaydeder (sorular ve kartlar). Dosya adını döner. */
 export async function storeThumb(src: { uri: string; width: number; height: number }, name: string): Promise<string> {
   const ctx = ImageManipulator.manipulate(src.uri);
   const { width: w, height: h } = src;
@@ -66,7 +68,7 @@ export async function storeThumb(src: { uri: string; width: number; height: numb
     ctx.resize(w >= h ? { width: THUMB_EDGE, height: null } : { width: null, height: THUMB_EDGE });
   }
   const ref = await ctx.renderAsync();
-  const out = await ref.saveAsync({ format: SaveFormat.JPEG, compress: 0.6 });
+  const out = await ref.saveAsync({ format: SaveFormat.JPEG, compress: THUMB_QUALITY });
   const file = `${name}.jpg`;
   const dest = new File(dir(), file);
   if (dest.exists) dest.delete();
@@ -105,15 +107,15 @@ export async function preparePage(src: { uri: string }): Promise<{ uri: string; 
 }
 
 /** Sayfanın bir bölgesini kırpar, küçültür ve uygulama klasörüne kaydeder. Dosya adını döner. */
-export async function storeCrop(page: { uri: string; width: number; height: number }, r: Rect, name: string): Promise<string> {
+export async function storeCrop(page: { uri: string; width: number; height: number }, r: Rect, name: string, edge = LONG_EDGE, quality = QUALITY): Promise<string> {
   const originX = Math.max(0, Math.round(r.x * page.width));
   const originY = Math.max(0, Math.round(r.y * page.height));
   const w = Math.max(1, Math.min(page.width - originX, Math.round(r.w * page.width)));
   const h = Math.max(1, Math.min(page.height - originY, Math.round(r.h * page.height)));
   const ctx = ImageManipulator.manipulate(page.uri);
   ctx.crop({ originX, originY, width: w, height: h });
-  if (Math.max(w, h) > LONG_EDGE) ctx.resize(w >= h ? { width: LONG_EDGE, height: null } : { width: null, height: LONG_EDGE });
-  const out = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: QUALITY });
+  if (Math.max(w, h) > edge) ctx.resize(w >= h ? { width: edge, height: null } : { width: null, height: edge });
+  const out = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: quality });
   const file = `${name}.jpg`;
   const dest = new File(dir(), file);
   if (dest.exists) dest.delete();

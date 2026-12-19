@@ -107,7 +107,7 @@ const G = load(ROOT + '/src/pageGrid.ts');
   ok(P.reminderText(k1).title.includes('Türev') && P.reminderText(q1).title.includes('Soru 1'), 'bildirim metni');
 
   // Formül widget'ı
-  const ws = { ...S.DEFAULTS, widgetIntervalMin: 30, widgetSubjects: [] };
+  const ws = { ...S.DEFAULTS, widgetIntervalMin: 30, widgetSubjects: [], widgetContent: 'kartlar' };
   const t0 = 30 * 60000 * 1000;
   const w0 = P.widgetCard(all, ws, t0, 0), w1 = P.widgetCard(all, ws, t0 + 30 * 60000, 0);
   ok(w0.total === 2 && w0.card && w1.card && w0.card.id !== w1.card.id, 'kart her aralıkta değişir');
@@ -115,6 +115,10 @@ const G = load(ROOT + '/src/pageGrid.ts');
   ok(P.widgetCard(all, ws, t0, -3).index >= 0, 'negatif kaydırma güvenli');
   ok(P.widgetCard(all, { ...ws, widgetSubjects: ['Fizik'] }, t0, 0).card.id === 'k2', 'widget ders süzgeci');
   ok(P.widgetCard([], ws, t0, 0).card === null, 'kart yoksa boş');
+  const onlyQ = P.widgetItems(all, { ...ws, widgetContent: 'sorular' }, today);
+  ok(onlyQ.length === 3 && onlyQ.every((x) => x.kind === 'soru'), 'widget: yalnız sorular');
+  ok(onlyQ[0].due <= today && onlyQ[onlyQ.length - 1].due > today, 'widget: önce bugün tekrar bekleyenler');
+  ok(P.widgetItems(all, { ...ws, widgetContent: 'hepsi' }, today).length === 5, 'widget: sorular ve kartlar birlikte');
 
   // Ücretsiz sınır
   ok(LIM.canAdd(39, false, 0) && !LIM.canAdd(40, false, 0), 'ücretsiz 40 soru');

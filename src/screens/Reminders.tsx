@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Card, Chip, Row, ScreenHeader, Segmented, Stepper } from '../ui';
 import { C } from '../theme';
-import { hhmm } from '../storage';
+import { WidgetContent, hhmm } from '../storage';
 import { slotsOfDay } from '../plan';
 import { ScreenProps } from './types';
 
@@ -23,7 +23,7 @@ export function Reminders({ st, t, update, granted, count, onTest }: ScreenProps
   const perDay = slotsOfDay(st).length;
   return (
     <View>
-      <ScreenHeader title="Bildirim ve widget" subtitle="Uygulamayı açmasan da soruların ve formüllerin gelsin" emoji="🔔" />
+      <ScreenHeader title="Ayarlar" emoji="⚙️" />
 
       <Card title="Bildirimler" icon="notifications">
         <Segmented options={[{ id: 'off', label: 'Kapalı' }, { id: 'on', label: 'Açık' }]} value={st.enabled ? 'on' : 'off'} onChange={(v) => update({ enabled: v === 'on' })} accent={t.accent} />
@@ -60,7 +60,9 @@ export function Reminders({ st, t, update, granted, count, onTest }: ScreenProps
 
       <Pressable style={s.test} onPress={onTest}><Text style={s.testText}>Test bildirimi gönder</Text></Pressable>
 
-      <Card title="Formül widget'ı" icon="images" hint={`Kart her ${label(st.widgetIntervalMin)} değişir. Widget'taki oklarla hemen ileri/geri gidebilirsin.`}>
+      <Card title="Büyük soru widget'ı" icon="images" hint={`Widget'ta tek soru büyük görünür, altında “Cevabı göster” var. Soru her ${label(st.widgetIntervalMin)} değişir; oklarla hemen geçebilirsin.`}>
+        <Segmented<WidgetContent> options={[{ id: 'sorular', label: 'Sorular' }, { id: 'kartlar', label: 'Kartlar' }, { id: 'hepsi', label: 'İkisi' }]} value={st.widgetContent} onChange={(v) => update({ widgetContent: v })} accent={t.accent} />
+        <Text style={[s.small, { marginBottom: 8 }]}>Ne sıklıkla değişsin?</Text>
         <Row cols={3}>
           {WIDGET_STEPS.map((m) => <Chip key={m} label={label(m)} on={st.widgetIntervalMin === m} onPress={() => update({ widgetIntervalMin: m })} accent={t.accent} />)}
         </Row>
@@ -70,7 +72,7 @@ export function Reminders({ st, t, update, granted, count, onTest }: ScreenProps
         </Row>
       </Card>
 
-      <Card title="Widget nasıl eklenir?" icon="apps" hint="Ana ekranda boş bir yere basılı tut → Widget'lar → Soru Defteri. İki widget var: “Soru Defteri” bugün bekleyen soru sayısını, “Formül kartları” kartlarını gösterir." />
+      <Card title="Widget nasıl eklenir?" icon="apps" hint="Ana ekranda boş bir yere basılı tut → Widget'lar → Soru Defteri. “Soru ve cevap” widget'ını büyük boyutta ekle. Küçük “Bugün” widget'ı bekleyen soru sayısını gösterir." />
     </View>
   );
 }
