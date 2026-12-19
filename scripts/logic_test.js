@@ -79,7 +79,7 @@ const DK = load(ROOT + '/src/decks/index.ts');
   ok(Q.dueOn(all, today, ['Fizik']).map((x) => x.id).join() === 'b', 'ders süzgeci');
   ok(Q.displayName(k1) === 'Türev', 'görünen ad kartın ön yüzü');
   ok(Q.isTextCard(k1) && !Q.isTextCard(k4), 'yazıyla kart tanınır (fotoğraf-only kart değil)');
-  ok(P.reminderText(k1).title.includes('Türev') && P.reminderText(k1).body.includes('Cevabını'), 'kart bildirimi');
+  ok(P.reminderText(k1).title.includes('Türev') && P.reminderText(k1).body === 'Cevap: Anlık değişim oranı', 'bildirimde soru başlıkta, cevap altında');
 
   await Q.recordAnswer('a', true, today);
   all = await Q.loadQuestions();

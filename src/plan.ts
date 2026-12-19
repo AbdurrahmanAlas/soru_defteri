@@ -52,7 +52,7 @@ export function planReminders(all: Question[], s: Settings, now: Date = new Date
 }
 
 export function reminderText(q: Question) {
-  return { title: `💡 ${q.subject} · ${q.title || `Kart ${q.no}`}`, body: q.back ? 'Cevabını hatırlıyor musun? Dokun, kontrol et.' : 'Hatırlıyor musun? Dokun, kontrol et.' };
+  return { title: `💡 ${q.subject} · ${q.title || `Kart ${q.no}`}`, body: q.back ? `Cevap: ${q.back}` : 'Hatırlıyor musun? Dokun, kontrol et.' };
 }
 
 /**

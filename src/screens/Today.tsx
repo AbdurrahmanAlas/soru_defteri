@@ -7,6 +7,7 @@ import { C } from '../theme';
 import { dueOn } from '../questions';
 import { subjectEmoji, examLabel } from '../subjects';
 import { AdBanner } from '../ads';
+import { addWidgetToHome } from '../widget/pin';
 import { ScreenProps } from './types';
 
 export function Today({ st, t, pro, questions, today, goTo, openReview, streak }: ScreenProps & { streak: number }) {
@@ -58,6 +59,11 @@ export function Today({ st, t, pro, questions, today, goTo, openReview, streak }
       <Pressable onPress={() => goTo('add')} style={[s.addBtn, { borderColor: t.accent }]}>
         <Ionicons name="add-circle" size={20} color={t.accent} />
         <Text style={[s.addText, { color: t.accent }]}>Kart ekle</Text>
+      </Pressable>
+
+      <Pressable onPress={addWidgetToHome} style={[s.addBtn, { borderColor: t.accent, marginTop: 10, borderStyle: 'solid' }]}>
+        <Ionicons name="apps" size={20} color={t.accent} />
+        <Text style={[s.addText, { color: t.accent }]}>Ana ekrana widget ekle</Text>
       </Pressable>
 
       <AdBanner pro={pro} />

@@ -4,6 +4,7 @@ import { Card, Chip, Row, ScreenHeader, Segmented, Stepper } from '../ui';
 import { C } from '../theme';
 import { hhmm } from '../storage';
 import { slotsOfDay } from '../plan';
+import { addWidgetToHome } from '../widget/pin';
 import { ScreenProps } from './types';
 
 const NOTIFY_STEPS = [10, 15, 30, 45, 60, 90, 120, 180];
@@ -60,7 +61,7 @@ export function Reminders({ st, t, update, granted, count, onTest }: ScreenProps
 
       <Pressable style={s.test} onPress={onTest}><Text style={s.testText}>Test bildirimi gönder</Text></Pressable>
 
-      <Card title="Büyük kart widget'ı" icon="albums" hint={`Widget'ta tek kart büyük görünür, altında “Cevabı göster” var. Kart her ${label(st.widgetIntervalMin)} değişir; oklarla hemen geçebilirsin.`}>
+      <Card title="Büyük kart widget'ı" icon="albums" hint={`Widget'ta soru (mavi) ve cevap (yeşil) aynı anda görünür. Kart her ${label(st.widgetIntervalMin)} değişir; oklarla hemen geçebilirsin.`}>
         <Text style={[s.small, { marginBottom: 8 }]}>Ne sıklıkla değişsin?</Text>
         <Row cols={3}>
           {WIDGET_STEPS.map((m) => <Chip key={m} label={label(m)} on={st.widgetIntervalMin === m} onPress={() => update({ widgetIntervalMin: m })} accent={t.accent} />)}
@@ -71,7 +72,7 @@ export function Reminders({ st, t, update, granted, count, onTest }: ScreenProps
         </Row>
       </Card>
 
-      <Card title="Widget nasıl eklenir?" icon="apps" hint="Ana ekranda boş bir yere basılı tut → Widget'lar → Soru Defteri. “Kart ve cevap” widget'ını büyük boyutta ekle. Küçük “Bugün” widget'ı bekleyen kart sayısını gösterir." />
+      <Pressable style={s.test} onPress={addWidgetToHome}><Text style={s.testText}>📱 Ana ekrana widget ekle</Text></Pressable>
     </View>
   );
 }
