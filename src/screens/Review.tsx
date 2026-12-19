@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { Animated, Image, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,6 +30,22 @@ export function Review({ ids, questions, t, today, onClose, onAnswered }: {
 
   const q = queue[i];
 
+  // Kaydırma: cevap açıkken sağa = Hatırladım, sola = Hatırlamadım; cevap kapalıyken kaydırınca kart açılır.
+  const dx = useRef(new Animated.Value(0)).current;
+  const live = useRef({ shown: false, phase: 'ask' as Phase, finish: (_: boolean) => {}, reveal: () => {} });
+  const pan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+    onPanResponderMove: (_, g) => dx.setValue(g.dx),
+    onPanResponderRelease: (_, g) => {
+      const L = live.current;
+      const back = () => Animated.spring(dx, { toValue: 0, useNativeDriver: true, friction: 6 }).start();
+      if (L.phase !== 'ask' || Math.abs(g.dx) < 90) return back();
+      if (!L.shown) { L.reveal(); return back(); }
+      Animated.timing(dx, { toValue: g.dx > 0 ? 500 : -500, duration: 160, useNativeDriver: true }).start(() => { dx.setValue(0); L.finish(g.dx > 0); });
+    },
+    onPanResponderTerminate: () => Animated.spring(dx, { toValue: 0, useNativeDriver: true }).start(),
+  }), [dx]);
+
   const finish = async (correct: boolean) => {
     setOk(correct);
     setScore((s) => ({ right: s.right + (correct ? 1 : 0), wrong: s.wrong + (correct ? 0 : 1) }));
@@ -38,6 +54,8 @@ export function Review({ ids, questions, t, today, onClose, onAnswered }: {
     setPhase('reveal');
     onAnswered();
   };
+
+  live.current = { shown, phase, finish, reveal: () => setShown(true) };
 
   const next = () => {
     setOk(null); setNextBox(null); setShown(false);
@@ -70,6 +88,7 @@ export function Review({ ids, questions, t, today, onClose, onAnswered }: {
           </View>
           {q.topic && q.topic !== q.title ? <Text style={s.topic}>{q.topic}</Text> : null}
 
+          <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: dx }, { rotate: dx.interpolate({ inputRange: [-300, 0, 300], outputRange: ['-6deg', '0deg', '6deg'] }) }] }}>
           {!shown && phase === 'ask' ? (
             <View style={s.cardCover}>
               <Text style={s.faceLabel}>ÖN YÜZ</Text>
@@ -96,12 +115,15 @@ export function Review({ ids, questions, t, today, onClose, onAnswered }: {
             </>
           )}
 
+          </Animated.View>
+
           {phase === 'ask' && shown ? (
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
               <Pressable style={[s.self, { backgroundColor: C.danger }]} onPress={() => finish(false)}><Text style={s.primaryText}>Hatırlamadım</Text></Pressable>
               <Pressable style={[s.self, { backgroundColor: C.success }]} onPress={() => finish(true)}><Text style={s.primaryText}>Hatırladım</Text></Pressable>
             </View>
           ) : null}
+          {phase === 'ask' ? <Text style={s.swipeHint}>{shown ? '← Hatırlamadım  ·  Hatırladım →' : 'Kartı kaydırarak ya da dokunarak çevir'}</Text> : null}
 
           {phase === 'reveal' ? (
             <View style={[s.result, { borderColor: ok ? C.success : C.danger }]}>
@@ -159,6 +181,7 @@ const s = StyleSheet.create({
   resultText: { color: C.muted, fontSize: 14, marginTop: 4 },
   sol: { marginTop: 12, backgroundColor: C.card, borderRadius: 18, padding: 12, borderWidth: 1, borderColor: C.cardBorder, gap: 10 },
   note: { color: C.text, fontSize: 15, lineHeight: 21 },
+  swipeHint: { color: C.muted, fontSize: 13, textAlign: 'center', marginTop: 14 },
   primary: { marginTop: 14, borderRadius: 18, paddingVertical: 16, alignItems: 'center' },
   primaryText: { color: '#fff', fontSize: 17, fontWeight: '800' },
   doneWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 },
