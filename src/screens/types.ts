@@ -13,8 +13,8 @@ export type ScreenProps = {
   bonus: number;
   today: number;
   goTo: (tab: Tab) => void;
-  /** Tekrar ekranını verilen sorularla açar. */
+  /** Tekrar ekranını verilen kartlarla açar. */
   openReview: (ids: string[]) => void;
-  /** Soru ayrıntısını açar (Defterim'den). */
+  /** Kart ayrıntısını açar (Defterim'den). */
   openDetail: (id: string) => void;
 };

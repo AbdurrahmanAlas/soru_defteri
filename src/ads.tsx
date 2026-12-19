@@ -43,7 +43,7 @@ function showRewarded(): Promise<boolean> {
   });
 }
 
-/** "Reklam izle, +10 soru hakkı" kartı. Öğrenci kendisi başlatır. Pro kullanıcıya görünmez. */
+/** "Reklam izle, +10 kart hakkı" kartı. Öğrenci kendisi başlatır. Pro kullanıcıya görünmez. */
 export function RewardCard({ pro, onReward }: { pro: boolean; onReward: () => void }) {
   const [busy, setBusy] = useState(false);
   if (pro) return null;
@@ -55,12 +55,12 @@ export function RewardCard({ pro, onReward }: { pro: boolean; onReward: () => vo
     if (ok) {
       await addBonus();
       onReward();
-      Alert.alert('Teşekkürler 🎉', `${REWARD_SLOTS} soru hakkı eklendi.`);
+      Alert.alert('Teşekkürler 🎉', `${REWARD_SLOTS} kart hakkı eklendi.`);
     } else Alert.alert('Reklam hazır değil', 'Şu an gösterilecek reklam bulunamadı. Biraz sonra tekrar dene.');
   };
   return (
     <Pressable onPress={onPress} disabled={busy} style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.cardBorder, borderRadius: 18, padding: 14, marginBottom: 14, opacity: busy ? 0.6 : 1 }}>
-      <Text style={{ color: C.text, fontSize: 15, fontWeight: '800' }}>▶️ Reklam izle, {REWARD_SLOTS} soru hakkı kazan</Text>
+      <Text style={{ color: C.text, fontSize: 15, fontWeight: '800' }}>▶️ Reklam izle, {REWARD_SLOTS} kart hakkı kazan</Text>
       <Text style={{ color: C.muted, fontSize: 13, marginTop: 4 }}>{busy ? 'Reklam yükleniyor...' : 'Haklar kalıcıdır, istediğin kadar izleyebilirsin.'}</Text>
     </Pressable>
   );

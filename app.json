@@ -41,7 +41,7 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Soru Defteri, yanlış yaptığın soruların fotoğrafını çekmek için kamerayı kullanır.",
+          "cameraPermission": "Soru Defteri, kendi kartına fotoğraf eklemek istersen kamerayı kullanır.",
           "microphonePermission": false
         }
       ],
@@ -52,7 +52,7 @@
             {
               "name": "TodayWidget",
               "label": "Bugün",
-              "description": "Bugün tekrar bekleyen soru sayısı",
+              "description": "Bugün tekrar bekleyen kart sayısı",
               "minWidth": "180dp",
               "minHeight": "110dp",
               "targetCellWidth": 3,
@@ -64,8 +64,8 @@
             },
             {
               "name": "FormulaWidget",
-              "label": "Soru ve cevap",
-              "description": "Tek soruyu büyük göster, dokununca cevabı aç",
+              "label": "Kart ve cevap",
+              "description": "Tek kartı büyük göster, dokununca cevabı aç",
               "minWidth": "250dp",
               "minHeight": "250dp",
               "targetCellWidth": 4,
@@ -87,7 +87,7 @@
       ],
       "expo-iap"
     ],
-    "description": "Yanlış yaptığın ve önemli bulduğun soruların fotoğrafını çek, aralıklı tekrarla unutma. İnternetsiz, hesapsız.",
+    "description": "Sözel ve sayısal bilgi kartlarıyla öğren, aralıklı tekrarla unutma. Widget ve bildirimle kart gelir. İnternetsiz, hesapsız.",
     "backgroundColor": "#0A1428"
   }
 }

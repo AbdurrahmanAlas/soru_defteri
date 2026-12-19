@@ -8,7 +8,7 @@ export const COGRAFYA: Deck[] = [
     id: 'cog-konum-yer-sekilleri',
     subject: 'Coğrafya',
     title: 'Türkiye\'nin Konumu ve Yer Şekilleri',
-    exams: ['KPSS', 'YKS'],
+    exams: ['KPSS', 'YKS', 'YKS_EA'],
     cards: [
       ['Türkiye\'nin enlemleri', '36° – 42° Kuzey paralelleri arası'],
       ['Türkiye\'nin boylamları', '26° – 45° Doğu meridyenleri arası'],
@@ -44,7 +44,7 @@ export const COGRAFYA: Deck[] = [
     id: 'cog-iklim-su',
     subject: 'Coğrafya',
     title: 'İklim, Bitki Örtüsü ve Sular',
-    exams: ['KPSS', 'YKS'],
+    exams: ['KPSS', 'YKS', 'YKS_EA'],
     cards: [
       ['Karadeniz iklimi', 'Her mevsim yağışlı, yaz-kış sıcaklık farkı az; bitki örtüsü orman'],
       ['Akdeniz iklimi', 'Yazlar sıcak ve kurak, kışlar ılık ve yağışlı; bitki örtüsü maki'],
@@ -75,7 +75,7 @@ export const COGRAFYA: Deck[] = [
     id: 'cog-ekonomi',
     subject: 'Coğrafya',
     title: 'Tarım, Madenler ve Enerji',
-    exams: ['KPSS', 'YKS'],
+    exams: ['KPSS', 'YKS', 'YKS_EA'],
     cards: [
       ['Bor', 'Dünyanın en büyük bor rezervi Türkiye\'de: Eskişehir (Kırka), Balıkesir (Bigadiç), Kütahya (Emet), Bursa'],
       ['Taşkömürü', 'Zonguldak çevresi'],

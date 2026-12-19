@@ -19,15 +19,15 @@ export function slotsOfDay(s: Settings): number[] {
   return out;
 }
 
-/** Bilgi kartları (widget ve boş bildirim saatleri için), ders süzgeciyle. */
+/** Kartlar (widget ve boş bildirim saatleri için), ders süzgeciyle. */
 export function cardsFor(all: Question[], subjects: string[]): Question[] {
   return all.filter((q) => q.kind === 'kart' && (!subjects.length || subjects.includes(q.subject))).sort((a, b) => a.no - b.no);
 }
 
 /**
  * Önümüzdeki günlerin bildirimleri. Seçilen saat aralığında her `intervalMin` dakikada bir bildirim gelir:
- * önce o gün tekrar zamanı gelmiş sorular ve kartlar (her biri günde bir kez), bunlar bitince ve
- * `fillCards` açıksa bilgi kartları sırayla döner.
+ * önce o gün tekrar zamanı gelmiş kartlar (her biri günde bir kez), bunlar bitince ve
+ * `fillCards` açıksa diğer kartlar sırayla döner.
  */
 export function planReminders(all: Question[], s: Settings, now: Date = new Date()): Reminder[] {
   if (!s.enabled) return [];
@@ -52,25 +52,20 @@ export function planReminders(all: Question[], s: Settings, now: Date = new Date
 }
 
 export function reminderText(q: Question) {
-  if (q.kind === 'kart') return { title: `💡 ${q.subject} · ${q.title || `Kart ${q.no}`}`, body: q.back ? 'Cevabını hatırlıyor musun? Dokun, kontrol et.' : 'Hatırlıyor musun? Dokun, kontrol et.' };
-  const topic = q.topic ? ` · ${q.topic}` : '';
-  return { title: `${q.tag === 'onemli' ? '⭐' : '📘'} ${q.subject} · Soru ${q.no}${topic}`, body: 'Çözmek için dokun.' };
+  return { title: `💡 ${q.subject} · ${q.title || `Kart ${q.no}`}`, body: q.back ? 'Cevabını hatırlıyor musun? Dokun, kontrol et.' : 'Hatırlıyor musun? Dokun, kontrol et.' };
 }
 
 /**
- * Büyük widget'ta dönecek içerik: ayara göre sorular (öğrenilmemiş), bilgi kartları ya da ikisi.
- * Önce bugün tekrar zamanı gelenler, sonra diğerleri; her grup soru numarasına göre.
+ * Büyük widget'ta dönecek kartlar (ders süzgeciyle). Önce bugün tekrar zamanı gelenler, sonra diğerleri; her grup sıra numarasına göre.
  */
 export function widgetItems(all: Question[], s: Settings, today: number): Question[] {
   const subj = s.widgetSubjects;
-  const items = all.filter((q) =>
-    (!subj.length || subj.includes(q.subject)) &&
-    (q.kind === 'kart' ? s.widgetContent !== 'sorular' : s.widgetContent !== 'kartlar' && !q.learned));
+  const items = all.filter((q) => q.kind === 'kart' && (!subj.length || subj.includes(q.subject)));
   const due = (q: Question) => (!q.learned && q.due <= today ? 0 : 1);
   return items.sort((a, b) => due(a) - due(b) || a.no - b.no);
 }
 
-/** Büyük widget'ta şu an gösterilecek soru/kart: her `widgetIntervalMin` dakikada bir sıradakine geçer; oklar `offset` ile kaydırır. */
+/** Büyük widget'ta şu an gösterilecek kart: her `widgetIntervalMin` dakikada bir sıradakine geçer; oklar `offset` ile kaydırır. */
 export function widgetCard(all: Question[], s: Settings, now: number, offset: number, today = dayOf(new Date(now))): { card: Question | null; index: number; total: number } {
   const items = widgetItems(all, s, today);
   if (!items.length) return { card: null, index: 0, total: 0 };

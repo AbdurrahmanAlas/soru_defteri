@@ -17,11 +17,10 @@ function Arrow({ label, action }: { label: string; action: 'PREV' | 'NEXT' }) {
 }
 
 /**
- * Büyük soru widget'ı: tek soru ya da bilgi kartı büyük ve net görünür.
+ * Büyük kart widget'ı: tek bilgi kartı büyük ve net görünür.
  *  - Yazıyla kartta önce ön yüz büyük yazılır, "Cevabı göster" ile arka yüz açılır.
- *  - Altta "Cevabı göster": dokununca doğru şık büyük yazılır; çözüm fotoğrafı varsa soru yerine o görünür.
- *  - Oklarla önceki/sonraki soru; ayarlanan sürede kendiliğinden de değişir.
- *  - Soruya dokununca uygulama açılır.
+ *  - Oklarla önceki/sonraki kart; ayarlanan sürede kendiliğinden de değişir.
+ *  - Karta dokununca uygulama açılır.
  * `image` / `solution` = resimlerin data: adresi (images.ts thumbDataUri).
  * (Bileşen adı eski sürümle uyum için FormulaWidget kaldı; ana ekrandaki widget'lar bozulmasın.)
  */
@@ -34,21 +33,19 @@ export function FormulaWidget({ card, image, solution, revealed, index, total, s
   if (!card) {
     return (
       <FlexWidget clickAction="OPEN_APP" style={{ height: 'match_parent', width: 'match_parent', borderRadius: 24, padding: 16, justifyContent: 'center', alignItems: 'center', ...bg }}>
-        <TextWidget text="📘 Henüz soru yok" style={{ fontSize: 18, color: '#FFFFFF', fontWeight: 'bold' }} />
-        <TextWidget text="Uygulamada Ekle → Fotoğraf çek" style={{ fontSize: 13, color: '#FFFFFFB3', marginTop: 4 }} />
+        <TextWidget text="📘 Henüz kart yok" style={{ fontSize: 18, color: '#FFFFFF', fontWeight: 'bold' }} />
+        <TextWidget text="Uygulamada Ekle → Hazır" style={{ fontSize: 13, color: '#FFFFFFB3', marginTop: 4 }} />
       </FlexWidget>
     );
   }
-  const isCard = card.kind === 'kart';
-  const textCard = isCard && !!card.back;
-  const name = isCard ? card.title || card.topic || `Kart ${card.no}` : `Soru ${card.no}`;
+  const textCard = !!card.back;
+  const name = card.title || card.topic || `Kart ${card.no}`;
   const showSolution = revealed && !!solution;
   const shown = showSolution ? solution : image;
-  const hasFooter = !isCard || textCard;
+  const hasFooter = textCard;
   const footer = hasFooter ? 52 : 0;
   const imgW = Math.max(60, widthDp - 24);
   const imgH = Math.max(60, heightDp - 64 - footer);
-  const answerText = card.answer ? `Cevap: ${card.answer}` : 'Kayıtlı cevap yok';
 
   return (
     <FlexWidget style={{ height: 'match_parent', width: 'match_parent', borderRadius: 24, padding: 12, ...bg }}>
@@ -81,8 +78,8 @@ export function FormulaWidget({ card, image, solution, revealed, index, total, s
 
       {hasFooter ? (
         revealed ? (
-          <FlexWidget clickAction="HIDE" style={{ width: 'match_parent', height: 44, marginTop: 8, borderRadius: 14, backgroundColor: textCard || card.answer ? '#10B981' : '#FFFFFF2E', alignItems: 'center', justifyContent: 'center' }}>
-            <TextWidget text={textCard ? 'Ön yüze dön' : answerText} style={{ fontSize: textCard ? 16 : 20, color: '#FFFFFF', fontWeight: 'bold' }} />
+          <FlexWidget clickAction="HIDE" style={{ width: 'match_parent', height: 44, marginTop: 8, borderRadius: 14, backgroundColor: '#10B981', alignItems: 'center', justifyContent: 'center' }}>
+            <TextWidget text="Ön yüze dön" style={{ fontSize: 16, color: '#FFFFFF', fontWeight: 'bold' }} />
           </FlexWidget>
         ) : (
           <FlexWidget clickAction="REVEAL" style={{ width: 'match_parent', height: 44, marginTop: 8, borderRadius: 14, backgroundColor: t.accent as Hex, alignItems: 'center', justifyContent: 'center' }}>

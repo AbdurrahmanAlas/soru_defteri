@@ -25,11 +25,11 @@ export function Today({ st, t, pro, questions, today, goTo, openReview, streak }
 
       <LinearGradient colors={[t.g1, t.g2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
         <Text style={s.heroSmall}>Tekrar bekleyen</Text>
-        <Text style={s.heroBig}>{due.length} soru</Text>
+        <Text style={s.heroBig}>{due.length} kart</Text>
         {due.length > 0 ? (
           <Pressable style={s.solveBtn} onPress={() => openReview(due.map((q) => q.id))}>
             <Ionicons name="play" size={18} color="#111" />
-            <Text style={s.solveText}>Çöz</Text>
+            <Text style={s.solveText}>Tekrar et</Text>
           </Pressable>
         ) : (
           <Text style={s.heroHint}>
@@ -56,8 +56,8 @@ export function Today({ st, t, pro, questions, today, goTo, openReview, streak }
       </View>
 
       <Pressable onPress={() => goTo('add')} style={[s.addBtn, { borderColor: t.accent }]}>
-        <Ionicons name="camera" size={20} color={t.accent} />
-        <Text style={[s.addText, { color: t.accent }]}>Ekle</Text>
+        <Ionicons name="add-circle" size={20} color={t.accent} />
+        <Text style={[s.addText, { color: t.accent }]}>Kart ekle</Text>
       </Pressable>
 
       <AdBanner pro={pro} />

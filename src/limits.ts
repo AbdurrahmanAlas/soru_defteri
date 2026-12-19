@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
- * Ücretsiz paket: en fazla FREE_LIMIT soru saklanır. Ödüllü reklam her izlemede REWARD_SLOTS ek hak verir
+ * Ücretsiz paket: en fazla FREE_LIMIT kendi kartın saklanır (hazır kartlar sayılmaz). Ödüllü reklam her izlemede REWARD_SLOTS ek hak verir
  * (kalıcıdır). Pro: sınırsız ve reklamsız.
  */
 export const FREE_LIMIT = 40;
@@ -18,8 +18,8 @@ export async function addBonus(n = REWARD_SLOTS): Promise<number> {
   return v;
 }
 
-/** Saklanabilecek en fazla soru; Pro'da sınır yok (Infinity). */
+/** Saklanabilecek en fazla kendi kartı; Pro'da sınır yok (Infinity). */
 export const capacity = (pro: boolean, bonus: number) => (pro ? Infinity : FREE_LIMIT + bonus);
 
-/** Yeni soru eklenebilir mi? */
+/** Yeni kart eklenebilir mi? */
 export const canAdd = (count: number, pro: boolean, bonus: number) => count < capacity(pro, bonus);

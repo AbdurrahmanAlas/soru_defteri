@@ -27,7 +27,7 @@ export function More({ st, t, update, pro, questions, bonus, price, onBuy, onRes
 
   const setExam = (exam: ExamId) => {
     if (exam === st.exam) return;
-    Alert.alert('Ders listesi değişsin mi?', `${EXAMS.find((e) => e.id === exam)?.label} için hazır ders listesi yüklensin mi? Eklediğin sorular silinmez.`, [
+    Alert.alert('Ders listesi değişsin mi?', `${EXAMS.find((e) => e.id === exam)?.label} için hazır ders listesi yüklensin mi? Eklediğin kartlar silinmez.`, [
       { text: 'Sadece sınavı değiştir', onPress: () => update({ exam }) },
       { text: 'Dersleri de değiştir', onPress: () => update({ exam, subjects: [...new Set([...DEFAULT_SUBJECTS[exam], ...questions.map((q) => q.subject)])] }) },
     ]);
@@ -47,20 +47,20 @@ export function More({ st, t, update, pro, questions, bonus, price, onBuy, onRes
   };
   const removeSubject = (x: string) => {
     const used = questions.filter((q) => q.subject === x).length;
-    if (used) return Alert.alert('Bu derste soru var', `${x} dersinde ${used} soru/kart var. Önce onları silmen ya da başka derse taşıman gerekir.`);
+    if (used) return Alert.alert('Bu derste kart var', `${x} dersinde ${used} kart var. Önce onları silmen ya da başka derse taşıman gerekir.`);
     update({ subjects: st.subjects.filter((y) => y !== x) });
   };
 
   return (
     <View>
-      <Card title="İstatistik" icon="stats-chart" hint={questions.length ? (weak ? `En çok hata yapılan ders: ${weak.subject} (%${Math.round(weak.wrongRate * 100)} yanlış)` : 'Tekrar yaptıkça en zayıf dersin burada görünür.') : 'Soru ekledikçe ders ders istatistik burada görünür.'}>
+      <Card title="İstatistik" icon="stats-chart" hint={questions.length ? (weak ? `En çok unutulan ders: ${weak.subject} (%${Math.round(weak.wrongRate * 100)} unutuldu)` : 'Tekrar yaptıkça en zayıf dersin burada görünür.') : 'Kart ekledikçe ders ders istatistik burada görünür.'}>
         {stats.length ? (
           <View>
-            <View style={s.tr}><Text style={[s.th, { flex: 2 }]}>Ders</Text><Text style={s.th}>Yanlış</Text><Text style={s.th}>Önemli</Text><Text style={s.th}>Kart</Text><Text style={s.th}>Hata %</Text></View>
+            <View style={s.tr}><Text style={[s.th, { flex: 2 }]}>Ders</Text><Text style={s.th}>Kart</Text><Text style={s.th}>Öğrenilen</Text><Text style={s.th}>Unutma %</Text></View>
             {stats.map((x) => (
               <View key={x.subject} style={s.tr}>
                 <Text style={[s.td, { flex: 2 }]} numberOfLines={1}>{x.subject}</Text>
-                <Text style={s.td}>{x.yanlis}</Text><Text style={s.td}>{x.onemli}</Text><Text style={s.td}>{x.cards}</Text>
+                <Text style={s.td}>{x.total}</Text><Text style={s.td}>{x.learned}</Text>
                 <Text style={s.td}>{x.attempts ? Math.round(x.wrongRate * 100) : '-'}</Text>
               </View>
             ))}
@@ -69,7 +69,7 @@ export function More({ st, t, update, pro, questions, bonus, price, onBuy, onRes
         ) : null}
       </Card>
 
-      <Card title={pro ? 'Pro açık ✓' : 'Soru Defteri Pro'} icon="star" hint={pro ? 'Sınırsız soru, reklam yok. Teşekkürler!' : `Ücretsiz pakette ${FREE_LIMIT} soru hakkı var (şu an ${capacity(false, bonus)}). Pro ile sınırsız soru ve reklamsız kullanım, tek seferlik ödeme.`}>
+      <Card title={pro ? 'Pro açık ✓' : 'Soru Defteri Pro'} icon="star" hint={pro ? 'Sınırsız kendi kartın, reklam yok. Teşekkürler!' : `Hazır kartlar ücretsiz ve sınırsız. Kendi yazdığın kartlar için ${FREE_LIMIT} hak var (şu an ${capacity(false, bonus)}). Pro ile sınırsız kart ve reklamsız kullanım, tek seferlik ödeme.`}>
         {!pro ? (
           <View style={{ gap: 10 }}>
             <Pressable style={[s.primary, { backgroundColor: t.accent }]} onPress={onBuy}><Text style={s.primaryText}>{price ? `Pro'ya geç · ${price}` : "Pro'ya geç"}</Text></Pressable>
@@ -100,7 +100,7 @@ export function More({ st, t, update, pro, questions, bonus, price, onBuy, onRes
         <Swatches colors={THEMES.map((x) => x.accent)} value={t.accent} onPick={(c) => update({ theme: THEMES.find((x) => x.accent === c)!.id })} />
       </Card>
 
-      <Card title="Veriler" icon="phone-portrait" hint={`Tüm soruların ve fotoğrafların yalnızca bu telefonda saklanır (${mb} MB). Hesap ve internet gerekmez. Uygulama silinirse ya da telefon değişirse sorular kaybolur; yedekleme sonraki sürümde gelecek.`} />
+      <Card title="Veriler" icon="phone-portrait" hint={`Kartların ve ilerlemen yalnızca bu telefonda saklanır (${mb} MB fotoğraf). Hesap ve internet gerekmez. Uygulama silinirse ya da telefon değişirse ilerleme kaybolur; yedekleme sonraki sürümde gelecek.`} />
 
       <Card>
         <Pressable onPress={() => Linking.openURL(PRIVACY_URL)}><Text style={s.link}>Gizlilik politikası</Text></Pressable>

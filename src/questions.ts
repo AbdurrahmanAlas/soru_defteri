@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Box, Sched, initial, review, unlearn } from './leitner';
 
 export type Tag = 'yanlis' | 'onemli';
-/** soru: şıklı ya da şıksız soru · kart: bilgi kartı (yazıyla ön/arka yüz ve/veya fotoğraf; hatırladım / hatırlamadım ile tekrar) */
+/** Uygulamada yalnız bilgi kartı var (yazıyla ön/arka yüz ve/veya fotoğraf; hatırladım / hatırlamadım ile tekrar). 'soru' eski sürümlerden kalma değerdir. */
 export type Kind = 'soru' | 'kart';
 export type Choice = 'A' | 'B' | 'C' | 'D' | 'E';
 export const CHOICES: Choice[] = ['A', 'B', 'C', 'D', 'E'];
@@ -17,7 +17,7 @@ export type Question = {
   back: string;             // kartın arka yüzü, yani cevabı (ör. "1071 – Alparslan"); yoksa ''
   thumb: string | null;     // widget için küçük kopya
   deck: string | null;      // hazır desteden geldiyse destenin kimliği (src/decks); öğrencinin kendi eklediğinde null
-  no: number;               // öğrenciye görünen sıra numarası ("Soru 12")
+  no: number;               // sıra numarası
   createdAt: number;
   subject: string;
   topic: string;            // isteğe bağlı konu etiketi ('' olabilir)
@@ -40,8 +40,8 @@ export async function loadQuestions(): Promise<Question[]> {
   if (cache) return cache;
   try {
     const raw = await AsyncStorage.getItem(KEY);
-    // Kart özelliğinden önce kaydedilen sorular "soru" sayılır
-    cache = raw ? (JSON.parse(raw) as Question[]).map((q) => ({ ...q, kind: q.kind ?? 'soru', title: q.title ?? '', back: q.back ?? '', thumb: q.thumb ?? null, deck: q.deck ?? null })) : [];
+    // Uygulama yalnız bilgi kartı içerir: eski sürümlerde kaydedilmiş fotoğraflı sorular listeye alınmaz
+    cache = raw ? (JSON.parse(raw) as Question[]).filter((q) => q.kind === 'kart').map((q) => ({ ...q, title: q.title ?? '', back: q.back ?? '', thumb: q.thumb ?? null, deck: q.deck ?? null })) : [];
   } catch {
     cache = [];
   }
@@ -107,8 +107,8 @@ export async function restoreLearned(id: string, today: number) {
   await updateQuestion(id, unlearn(today));
 }
 
-/** Ekranda görünen ad: "Soru 12" ya da kart başlığı. */
-export const displayName = (q: Question) => (q.kind === 'kart' ? q.title || `Kart ${q.no}` : `Soru ${q.no}`);
+/** Ekranda görünen ad: kartın ön yüzü. */
+export const displayName = (q: Question) => q.title || `Kart ${q.no}`;
 
 /** Yazıyla kart mı (ön yüzü ve cevabı yazılı)? Böyle kartta önce ön yüz görünür, "Göster" ile cevap açılır. */
 export const isTextCard = (q: Question) => q.kind === 'kart' && !!q.back;
@@ -127,7 +127,7 @@ export type DeckLike = { id: string; subject: string; title: string; cards: [str
 /** Yeni eklenen hazır kartlar bir anda gelmesin: her gün bu kadar yeni kart tekrara girer. */
 export const NEW_PER_DAY = 15;
 
-/** Öğrencinin kendi eklediği sorular/kartlar (ücretsiz sınıra yalnız bunlar sayılır). */
+/** Öğrencinin kendi eklediği kartlar (ücretsiz sınıra yalnız bunlar sayılır). */
 export const ownCount = (all: Question[]) => all.filter((q) => !q.deck).length;
 
 /**

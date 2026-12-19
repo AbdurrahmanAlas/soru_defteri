@@ -8,7 +8,7 @@ export const MATEMATIK: Deck[] = [
     id: 'mat-temel',
     subject: 'Matematik',
     title: 'Temel Matematik Formülleri',
-    exams: ['KPSS', 'YKS', 'ALES'],
+    exams: ['KPSS', 'YKS', 'YKS_EA', 'ALES'],
     cards: [
       ['(a + b)²', 'a² + 2ab + b²'],
       ['(a − b)²', 'a² − 2ab + b²'],
@@ -55,7 +55,7 @@ export const MATEMATIK: Deck[] = [
     id: 'mat-geometri',
     subject: 'Geometri',
     title: 'Geometri Formülleri',
-    exams: ['KPSS', 'YKS', 'ALES'],
+    exams: ['KPSS', 'YKS', 'YKS_EA', 'ALES'],
     cards: [
       ['Üçgenin iç açıları toplamı', '180°'],
       ['Üçgende dış açı', 'Kendisine komşu olmayan iki iç açının toplamına eşittir'],

@@ -2,24 +2,18 @@ import { Question } from './questions';
 
 export type SubjectStat = {
   subject: string;
-  total: number;      // ders için kayıtlı soru + kart
-  yanlis: number;
-  onemli: number;
-  cards: number;
+  total: number;      // ders için kayıtlı kart
   learned: number;
   attempts: number;
   wrongRate: number;  // 0-1, tekrarlarda yanlış oranı (deneme yoksa 0)
 };
 
-/** Ders ders istatistik; en çok soru olan ders başta. */
+/** Ders ders istatistik; en çok kartı olan ders başta. */
 export function subjectStats(all: Question[]): SubjectStat[] {
   const map = new Map<string, SubjectStat>();
   for (const q of all) {
-    const s = map.get(q.subject) ?? { subject: q.subject, total: 0, yanlis: 0, onemli: 0, cards: 0, learned: 0, attempts: 0, wrongRate: 0 };
+    const s = map.get(q.subject) ?? { subject: q.subject, total: 0, learned: 0, attempts: 0, wrongRate: 0 };
     s.total++;
-    if (q.kind === 'kart') s.cards++;
-    else if (q.tag === 'yanlis') s.yanlis++;
-    else s.onemli++;
     if (q.learned) s.learned++;
     const wrong = q.history.filter((h) => !h.ok).length;
     s.wrongRate = (s.wrongRate * s.attempts + wrong) / Math.max(1, s.attempts + q.history.length);

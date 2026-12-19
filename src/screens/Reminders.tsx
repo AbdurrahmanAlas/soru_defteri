@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Card, Chip, Row, ScreenHeader, Segmented, Stepper } from '../ui';
 import { C } from '../theme';
-import { WidgetContent, hhmm } from '../storage';
+import { hhmm } from '../storage';
 import { slotsOfDay } from '../plan';
 import { ScreenProps } from './types';
 
@@ -28,7 +28,7 @@ export function Reminders({ st, t, update, granted, count, onTest }: ScreenProps
       <Card title="Bildirimler" icon="notifications">
         <Segmented options={[{ id: 'off', label: 'Kapalı' }, { id: 'on', label: 'Açık' }]} value={st.enabled ? 'on' : 'off'} onChange={(v) => update({ enabled: v === 'on' })} accent={t.accent} />
         {st.enabled && granted === false ? <Text style={s.warn}>Bildirim izni kapalı. Telefon ayarlarından açmalısın.</Text> : null}
-        {st.enabled ? <Text style={s.small}>{count > 0 ? `${count} bildirim planlandı.` : 'Şu an gönderilecek soru ya da kart yok. Ekledikçe bildirim gelir.'}</Text> : null}
+        {st.enabled ? <Text style={s.small}>{count > 0 ? `${count} bildirim planlandı.` : 'Şu an gönderilecek kart yok. Kart ekledikçe bildirim gelir.'}</Text> : null}
       </Card>
 
       <Card title="Ne sıklıkla?" hint={`Günde en fazla ${perDay} bildirim: ${hhmm(st.startMin)} - ${hhmm(st.endMin)} arası, ${label(st.intervalMin)} arayla.`}>
@@ -48,8 +48,8 @@ export function Reminders({ st, t, update, granted, count, onTest }: ScreenProps
         </View>
       </Card>
 
-      <Card title="Tekrar bitince" hint="O günün tekrar soruları bitince kalan saatlerde bilgi kartları sırayla gelsin mi?">
-        <Segmented options={[{ id: 'off', label: 'Bildirim gelmesin' }, { id: 'on', label: 'Bilgi kartları' }]} value={st.fillCards ? 'on' : 'off'} onChange={(v) => update({ fillCards: v === 'on' })} accent={t.accent} />
+      <Card title="Tekrar bitince" hint="O günün tekrarı gelen kartları bitince kalan saatlerde diğer kartlar sırayla gelsin mi?">
+        <Segmented options={[{ id: 'off', label: 'Bildirim gelmesin' }, { id: 'on', label: 'Kartlar gelsin' }]} value={st.fillCards ? 'on' : 'off'} onChange={(v) => update({ fillCards: v === 'on' })} accent={t.accent} />
       </Card>
 
       <Card title="Bildirimdeki dersler" hint={st.notifySubjects.length ? 'Yalnızca seçili dersler bildirilir.' : 'Hiçbiri seçili değilse tüm dersler bildirilir.'}>
@@ -60,8 +60,7 @@ export function Reminders({ st, t, update, granted, count, onTest }: ScreenProps
 
       <Pressable style={s.test} onPress={onTest}><Text style={s.testText}>Test bildirimi gönder</Text></Pressable>
 
-      <Card title="Büyük soru widget'ı" icon="images" hint={`Widget'ta tek soru ya da bilgi kartı büyük görünür, altında “Cevabı göster” var. Soru her ${label(st.widgetIntervalMin)} değişir; oklarla hemen geçebilirsin.`}>
-        <Segmented<WidgetContent> options={[{ id: 'sorular', label: 'Sorular' }, { id: 'kartlar', label: 'Kartlar' }, { id: 'hepsi', label: 'İkisi' }]} value={st.widgetContent} onChange={(v) => update({ widgetContent: v })} accent={t.accent} />
+      <Card title="Büyük kart widget'ı" icon="albums" hint={`Widget'ta tek kart büyük görünür, altında “Cevabı göster” var. Kart her ${label(st.widgetIntervalMin)} değişir; oklarla hemen geçebilirsin.`}>
         <Text style={[s.small, { marginBottom: 8 }]}>Ne sıklıkla değişsin?</Text>
         <Row cols={3}>
           {WIDGET_STEPS.map((m) => <Chip key={m} label={label(m)} on={st.widgetIntervalMin === m} onPress={() => update({ widgetIntervalMin: m })} accent={t.accent} />)}
@@ -72,7 +71,7 @@ export function Reminders({ st, t, update, granted, count, onTest }: ScreenProps
         </Row>
       </Card>
 
-      <Card title="Widget nasıl eklenir?" icon="apps" hint="Ana ekranda boş bir yere basılı tut → Widget'lar → Soru Defteri. “Soru ve cevap” widget'ını büyük boyutta ekle. Küçük “Bugün” widget'ı bekleyen soru sayısını gösterir." />
+      <Card title="Widget nasıl eklenir?" icon="apps" hint="Ana ekranda boş bir yere basılı tut → Widget'lar → Soru Defteri. “Kart ve cevap” widget'ını büyük boyutta ekle. Küçük “Bugün” widget'ı bekleyen kart sayısını gösterir." />
     </View>
   );
 }

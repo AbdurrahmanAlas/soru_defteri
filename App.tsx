@@ -11,8 +11,8 @@ import { refreshWidgets } from './src/widget/refresh';
 import { themeOf } from './src/theme';
 import { buyPro, initBilling, loadPro, restorePro } from './src/pro';
 import { loadAdmin, setAdmin } from './src/proStore';
-import { capacity, loadBonus } from './src/limits';
-import { Question, loadQuestions, ownCount, subscribeQuestions } from './src/questions';
+import { loadBonus } from './src/limits';
+import { Question, loadQuestions, subscribeQuestions } from './src/questions';
 import { dayOf } from './src/dates';
 import { Tab } from './src/screens/types';
 import { Today } from './src/screens/Today';
@@ -88,14 +88,14 @@ function Main() {
     setCount(await scheduledCount());
   }, []);
 
-  /** Sorular ya da ayarlar değişince bildirim planı ve widget'lar yenilenir. */
+  /** Kartlar ya da ayarlar değişince bildirim planı ve widget'lar yenilenir. */
   const resync = useCallback(async () => {
     await refreshWidgets(stRef.current);
     await rescheduleAll(stRef.current);
     await refreshStatus();
   }, [refreshStatus]);
 
-  /** Bildirime dokunulduysa ilgili soruyu tekrar ekranında açar. */
+  /** Bildirime dokunulduysa ilgili kartı tekrar ekranında açar. */
   const openFromNotification = useCallback(async (r: Notifications.NotificationResponse | null | undefined) => {
     const id = qidOf(r);
     if (!id) return;
@@ -232,7 +232,7 @@ function Main() {
       </View>
 
       {detailQ ? (
-        <Detail q={detailQ} t={t} today={today} st={st} remaining={capacity(pro, bonus) - ownCount(questions)} onClose={() => setDetail(null)} onChanged={() => {}}
+        <Detail q={detailQ} t={t} today={today} st={st} onClose={() => setDetail(null)} onChanged={() => {}}
           onReview={(id) => setReview([id])} />
       ) : null}
       {review ? (

@@ -4,27 +4,24 @@ import { Ionicons } from '@expo/vector-icons';
 import { Card, Chip, Row, ScreenHeader, Segmented } from '../ui';
 import { C } from '../theme';
 import { addQuestion, ownCount } from '../questions';
-import { PickSource, deletePhoto, pickPhoto, preparePage, storePhoto, storeThumb } from '../images';
-import { PageSplit } from './PageSplit';
+import { PickSource, deletePhoto, pickPhoto, storePhoto, storeThumb } from '../images';
 import { DeckBrowser } from './DeckBrowser';
 import { canAdd, capacity } from '../limits';
 import { RewardCard } from '../ads';
 import { ScreenProps } from './types';
 
 type Photo = { uri: string; width: number; height: number };
-type Mode = 'hazir' | 'soru' | 'kart';
+type Mode = 'hazir' | 'kart';
 
 /**
  * Ekle sekmesi.
  *  - Hazır: sınava göre hazır bilgi desteleri tek dokunuşla eklenir (ücretsiz sınıra sayılmaz).
- *  - Soru: fotoğraf alınır, "kaç soru var?" diye sorulur, sayfa sorulara (ve altlarındaki çözümlere) bölünür.
- *  - Bilgi kartı: ön yüze soru/ipucu, arka yüze cevap yazılır (isteğe bağlı fotoğraf: harita, tablo, formül).
+ *  - Kartım: ön yüze soru/ipucu, arka yüze cevap yazılır (isteğe bağlı fotoğraf: harita, tablo, formül).
  */
 export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo, onAdded, onReward }: ScreenProps & {
   onAdded: () => void; onReward: () => void;
 }) {
   const [kind, setKind] = useState<Mode>('hazir');
-  const [page, setPage] = useState<Photo | null>(null);
   const [busy, setBusy] = useState(false);
   // Bilgi kartı alanları
   const [photo, setPhoto] = useState<Photo | null>(null);
@@ -39,17 +36,6 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
   const cap = capacity(pro, bonus);
 
   const denied = () => Alert.alert('Kamera izni gerekli', 'Kamera iznini telefon ayarlarından açabilir ya da galeriden seçebilirsin.');
-
-  /** Soru: kırpmadan alınır, bölme ekranı açılır. */
-  const pickQuestions = async (src: PickSource) => {
-    if (full) return;
-    const r = await pickPhoto(src, false);
-    if (r === 'denied') return denied();
-    if (!r) return;
-    setBusy(true);
-    try { setPage(await preparePage(r)); } catch { Alert.alert('Fotoğraf açılamadı', 'Başka bir fotoğrafla tekrar dene.'); }
-    setBusy(false);
-  };
 
   /** Kart fotoğrafı: sistemin kırpma ekranıyla alınır. */
   const pickCard = async (src: PickSource) => {
@@ -96,15 +82,15 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
 
   return (
     <View>
-      <ScreenHeader title="Ekle" subtitle={pro ? undefined : `${own} / ${cap} hak kullanıldı`} emoji="📸" />
+      <ScreenHeader title="Ekle" subtitle={pro ? undefined : `${own} / ${cap} kendi kartın`} emoji="💡" />
 
       <View style={{ marginBottom: 16 }}>
-        <Segmented<Mode> options={[{ id: 'hazir', label: '📚 Hazır' }, { id: 'soru', label: '📸 Soru' }, { id: 'kart', label: '💡 Kartım' }]} value={kind} onChange={setKind} accent={t.accent} />
+        <Segmented<Mode> options={[{ id: 'hazir', label: '📚 Hazır' }, { id: 'kart', label: '💡 Kartım' }]} value={kind} onChange={setKind} accent={t.accent} />
       </View>
 
       {full && kind !== 'hazir' ? (
         <>
-          <Card title={`Ücretsiz sınıra geldin (${cap})`} hint="Reklam izleyerek hak kazanabilir ya da Pro ile sınırsız ekleyebilirsin. Hazır kartlar bu sınıra sayılmaz." icon="lock-closed" />
+          <Card title={`Kendi kartların için ücretsiz sınıra geldin (${cap})`} hint="Reklam izleyerek hak kazanabilir ya da Pro ile sınırsız ekleyebilirsin. Hazır kartlar bu sınıra sayılmaz." icon="lock-closed" />
           <RewardCard pro={pro} onReward={onReward} />
           <Pressable style={[s.primary, { backgroundColor: t.accent }]} onPress={() => goTo('settings')}>
             <Text style={s.primaryText}>Pro'yu gör</Text>
@@ -112,13 +98,6 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
         </>
       ) : kind === 'hazir' ? (
         <DeckBrowser st={st} t={t} update={update} questions={questions} today={today} />
-      ) : kind === 'soru' ? (
-        <>
-          <BigButton icon="camera" label="Fotoğraf çek" accent={t.accent} onPress={() => pickQuestions('camera')} disabled={busy} />
-          <BigButton icon="images" label="Galeriden seç" accent={t.accent} onPress={() => pickQuestions('library')} disabled={busy} />
-          {busy ? <ActivityIndicator color={t.accent} style={{ marginTop: 10 }} /> : null}
-          <Text style={s.hint}>Tek soru da olur, bütün test sayfası da. Sonra kaç soru olduğunu seçip her soruyu ve altındaki çözümü ayırırsın.</Text>
-        </>
       ) : (
         <>
           <View style={s.cardFace}>
@@ -158,34 +137,11 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
         </>
       )}
 
-      {page ? (
-        <PageSplit page={page} st={st} t={t} today={today} remaining={cap - own}
-          onClose={(n) => {
-            setPage(null);
-            if (n > 0) {
-              onAdded();
-              Alert.alert('Kaydedildi ✓', `${n} soru defterine eklendi. Çözümleri, tekrarda “Çözümü göster” ile açılır.`);
-              askNotify();
-            }
-          }} />
-      ) : null}
     </View>
   );
 }
 
-function BigButton({ icon, label, accent, onPress, disabled }: { icon: keyof typeof Ionicons.glyphMap; label: string; accent: string; onPress: () => void; disabled?: boolean }) {
-  return (
-    <Pressable style={[s.big, { borderColor: accent, opacity: disabled ? 0.5 : 1 }]} onPress={onPress} disabled={disabled}>
-      <Ionicons name={icon} size={30} color={accent} />
-      <Text style={s.bigText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const s = StyleSheet.create({
-  big: { flexDirection: 'row', alignItems: 'center', gap: 16, height: 84, borderRadius: 24, borderWidth: 1.5, paddingHorizontal: 22, backgroundColor: C.card, marginBottom: 12 },
-  bigText: { color: C.text, fontSize: 18, fontWeight: '800' },
-  hint: { color: C.muted, fontSize: 14, lineHeight: 20, marginTop: 6, textAlign: 'center' },
   previewWrap: { marginBottom: 14, borderRadius: 22, overflow: 'hidden', backgroundColor: '#000' },
   preview: { width: '100%', maxHeight: 420 },
   retake: { position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },

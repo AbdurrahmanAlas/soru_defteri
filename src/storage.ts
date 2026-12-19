@@ -2,8 +2,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemeId } from './theme';
 import { DEFAULT_SUBJECTS, ExamId } from './subjects';
 
-export type WidgetContent = 'sorular' | 'kartlar' | 'hepsi';
-
 export type Settings = {
   exam: ExamId;               // sınav türü (hazır ders listesi ve geri sayım için)
   subjects: string[];         // öğrencinin dersleri (sırası listede korunur)
@@ -12,19 +10,18 @@ export type Settings = {
   intervalMin: number;        // bildirim sıklığı (dakika)
   startMin: number;           // günlük başlangıç saati (gece yarısından itibaren dakika, ör. 17:30 = 1050)
   endMin: number;             // günlük bitiş saati (dakika)
-  fillCards: boolean;         // tekrar sorusu bitince kalan saatlerde bilgi kartları gelsin
+  fillCards: boolean;         // tekrarı gelen kartlar bitince kalan saatlerde diğer kartlar gelsin
   notifySubjects: string[];   // bildirimi gelecek dersler; boşsa hepsi
   widgetIntervalMin: number;  // büyük widget'ta sorunun/kartın değişme aralığı (dakika)
   widgetSubjects: string[];   // büyük widget'ta gösterilecek dersler; boşsa hepsi
-  widgetContent: WidgetContent; // büyük widget'ta sorular mı, bilgi kartları mı, ikisi mi
   theme: ThemeId;
   onboarded: boolean;
-  askedNotify: boolean;       // ilk sorudan sonra bildirim izni soruldu mu
+  askedNotify: boolean;       // ilk karttan sonra bildirim izni soruldu mu
 };
 
 export const DEFAULTS: Settings = {
-  exam: 'YKS',
-  subjects: DEFAULT_SUBJECTS.YKS,
+  exam: 'YKS_EA',
+  subjects: DEFAULT_SUBJECTS.YKS_EA,
   examDay: null,
   enabled: false,
   intervalMin: 60,
@@ -34,7 +31,6 @@ export const DEFAULTS: Settings = {
   notifySubjects: [],
   widgetIntervalMin: 30,
   widgetSubjects: [],
-  widgetContent: 'hepsi',
   theme: 'ocean',
   onboarded: false,
   askedNotify: false,

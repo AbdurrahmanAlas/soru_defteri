@@ -8,7 +8,7 @@ export const TARIH: Deck[] = [
     id: 'tar-islam-oncesi',
     subject: 'Tarih',
     title: 'İslamiyet Öncesi Türk Tarihi',
-    exams: ['KPSS', 'YKS'],
+    exams: ['KPSS', 'YKS', 'YKS_EA'],
     cards: [
       ['Bilinen ilk Türk devleti', 'Asya Hun Devleti (Büyük Hun)'],
       ['Asya Hun Devleti\'nin en parlak dönemi', 'Mete Han dönemi (MÖ 209–174)'],
@@ -49,7 +49,7 @@ export const TARIH: Deck[] = [
     id: 'tar-turk-islam',
     subject: 'Tarih',
     title: 'İlk Türk-İslam Devletleri ve Selçuklular',
-    exams: ['KPSS', 'YKS'],
+    exams: ['KPSS', 'YKS', 'YKS_EA'],
     cards: [
       ['Talas Savaşı (751)', 'Abbasiler ile Çin arasında; Karluklar Abbasileri destekledi. Türklerin İslam\'a geçişi hızlandı, kâğıt İslam dünyasına geçti'],
       ['İlk Müslüman Türk devleti', 'Karahanlılar'],
@@ -87,7 +87,7 @@ export const TARIH: Deck[] = [
     id: 'tar-osmanli-kurulus',
     subject: 'Tarih',
     title: 'Osmanlı Kuruluş ve Yükselme',
-    exams: ['KPSS', 'YKS'],
+    exams: ['KPSS', 'YKS', 'YKS_EA'],
     cards: [
       ['Koyunhisar (Bafeus) Savaşı (1302)', 'Osman Bey, Bizans\'a karşı ilk büyük savaş'],
       ['Bursa\'nın fethi (1326)', 'Orhan Bey dönemi; Bursa başkent oldu'],
@@ -125,7 +125,7 @@ export const TARIH: Deck[] = [
     id: 'tar-osmanli-dagilma',
     subject: 'Tarih',
     title: 'Osmanlı: Duraklamadan Dağılmaya',
-    exams: ['KPSS', 'YKS'],
+    exams: ['KPSS', 'YKS', 'YKS_EA'],
     cards: [
       ['Zitvatorok Antlaşması (1606)', 'Avusturya ile; Avusturya arşidükü Osmanlı padişahına eşit sayıldı'],
       ['Kasr-ı Şirin Antlaşması (1639)', 'İran ile; bugünkü Türkiye-İran sınırının temeli'],
@@ -163,7 +163,7 @@ export const TARIH: Deck[] = [
     id: 'tar-kurtulus',
     subject: 'Tarih',
     title: 'Kurtuluş Savaşı',
-    exams: ['KPSS', 'YKS', 'LGS'],
+    exams: ['KPSS', 'YKS', 'YKS_EA', 'LGS'],
     cards: [
       ['İşgallere karşı ilk silahlı direniş', 'Dörtyol\'da Fransızlara karşı (19 Aralık 1918)'],
       ['İzmir\'in işgalinde ilk kurşunu atan', 'Hasan Tahsin (15 Mayıs 1919)'],
@@ -203,7 +203,7 @@ export const TARIH: Deck[] = [
     id: 'tar-inkilaplar',
     subject: 'Tarih',
     title: 'Atatürk İlke ve İnkılapları',
-    exams: ['KPSS', 'YKS', 'LGS'],
+    exams: ['KPSS', 'YKS', 'YKS_EA', 'LGS'],
     cards: [
       ['Atatürk ilkeleri (altı ok)', 'Cumhuriyetçilik, Milliyetçilik, Halkçılık, Devletçilik, Lâiklik, İnkılapçılık'],
       ['İzmir İktisat Kongresi', '17 Şubat 1923; Misak-ı İktisadi kabul edildi'],

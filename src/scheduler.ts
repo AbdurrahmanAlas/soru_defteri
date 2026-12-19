@@ -19,7 +19,7 @@ Notifications.setNotificationHandler({
 export async function ensureChannel() {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(CHANNEL, {
-    name: 'Tekrar soruları',
+    name: 'Tekrar kartları',
     importance: Notifications.AndroidImportance.DEFAULT,
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     showBadge: false,
@@ -78,12 +78,12 @@ export async function scheduledCount(): Promise<number> {
 export async function sendTest() {
   await ensureChannel();
   await Notifications.scheduleNotificationAsync({
-    content: { title: '📘 Soru Defteri', body: 'Bildirimler çalışıyor. Tekrar zamanı gelen sorular böyle gelecek.', sound: false },
+    content: { title: '📘 Soru Defteri', body: 'Bildirimler çalışıyor. Tekrar zamanı gelen kartlar böyle gelecek.', sound: false },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: CHANNEL },
   });
 }
 
-/** Bildirime dokununca açılacak sorunun kimliği. */
+/** Bildirime dokununca açılacak kartın kimliği. */
 export function qidOf(r: Notifications.NotificationResponse | null | undefined): string | null {
   const v = r?.notification?.request?.content?.data?.qid;
   return typeof v === 'string' ? v : null;

@@ -18,6 +18,17 @@ Bu dosya, `src/decks/` altındaki hazır destelerin nasıl hazırlandığını v
 | Coğrafya | Ağrı Dağı 5137 m | Birden çok kaynak |
 | Coğrafya | Ortalama yükselti: kaynaklarda 1131–1141 m arası; kartta "yaklaşık 1132 m (bazı kaynaklarda 1141 m)" | Ankara Üniversitesi açık ders notu (1132 m), DergiPark çalışması (1141 m) |
 
+## Sonradan eklenen desteler (Eşit Ağırlık / Sözel)
+
+Türkçe (5 deste), Edebiyat (4), Felsefe (3), Mantık (2), Sosyoloji (1), Psikoloji (1), Din Kültürü (2), ek Tarih (3) ve ek Coğrafya (3) desteleri genel bilgiye dayanır ve **kaynaktan tek tek karşılaştırılmadı**. Kontrol edilecek kaynaklar:
+
+- Türkçe: TDK Yazım Kılavuzu ve Güncel Türkçe Sözlük (sozluk.gov.tr); yazım ve noktalama kuralları buradan doğrulanmalı.
+- Edebiyat: MEB Türk Dili ve Edebiyatı ders kitapları; yazar-eser eşleşmeleri ve dönem tarihleri kontrol edilmeli.
+- Felsefe, Mantık, Sosyoloji, Psikoloji, Din Kültürü: MEB ortaöğretim ders kitapları (ogmmateryal.eba.gov.tr).
+- Tarih ve Coğrafya ek desteleri: MEB ders kitapları ve ÖSYM konu kapsamı.
+
+Bu desteler de "taslak"tır; yayından önce alan öğretmeni gözden geçirmelidir.
+
 ## Henüz kaynaktan tek tek kontrol edilmeyenler
 
 Tarih desteklerindeki diğer tarih ve olaylar, coğrafya desteklerindeki yöre bilgileri ve formül kartları genel bilgiye dayanır. Formüller standart matematik bilgisidir. Tarih ve coğrafya kartları için önerilen kontrol kaynağı: MEB'in ücretsiz ortaöğretim tarih ve coğrafya ders kitapları (ogmmateryal.eba.gov.tr) ve ÖSYM'nin KPSS konu kapsamı.

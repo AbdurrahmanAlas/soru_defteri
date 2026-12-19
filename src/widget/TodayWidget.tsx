@@ -7,7 +7,7 @@ import { subjectEmoji } from '../subjects';
 
 type Hex = `#${string}`;
 
-/** Widget'ta gösterilecek özet: bugün bekleyen soru sayısı ve en çok bekleyen ders. */
+/** Widget'ta gösterilecek özet: bugün bekleyen kart sayısı ve en çok bekleyen ders. */
 export function widgetSummary(all: Question[], today: number) {
   const due = dueOn(all, today);
   const by = new Map<string, number>();
@@ -16,12 +16,12 @@ export function widgetSummary(all: Question[], today: number) {
   return { count: due.length, top, total: all.filter((q) => !q.learned).length };
 }
 
-/** Ana ekran widget'ı: "Bugün 7 soru bekliyor". Dokununca uygulama Bugün ekranında açılır. */
+/** Ana ekran widget'ı: "Bugün 7 kart bekliyor". Dokununca uygulama Bugün ekranında açılır. */
 export function TodayWidget({ all, settings, today }: { all: Question[]; settings: Settings; today: number }) {
   const t = themeOf(settings.theme);
   const { count, top, total } = widgetSummary(all, today);
-  const title = count > 0 ? `${count} soru` : total > 0 ? 'Bugün boş' : 'Defter boş';
-  const sub = count > 0 ? 'bugün tekrar bekliyor' : total > 0 ? 'Tüm tekrarlar tamam ✓' : 'İlk sorunu eklemek için dokun';
+  const title = count > 0 ? `${count} kart` : total > 0 ? 'Bugün boş' : 'Defter boş';
+  const sub = count > 0 ? 'bugün tekrar bekliyor' : total > 0 ? 'Tüm tekrarlar tamam ✓' : 'Hazır kartları eklemek için dokun';
   return (
     <FlexWidget
       clickAction="OPEN_APP"

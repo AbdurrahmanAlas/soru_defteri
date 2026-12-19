@@ -11,14 +11,14 @@ import { dayOf } from '../dates';
 import { Settings } from '../storage';
 
 const STEPS = [
-  { e: '📚', t: 'Hazır kartlarla başla', d: 'Tarih, coğrafya, vatandaşlık bilgileri ve formüller hazır; widget\'ta ve bildirimde sırayla gelir.' },
-  { e: '📸', t: 'Yanlışlarını ekle', d: 'İstersen test sayfasının fotoğrafını çek; sorular ve çözümler kendiliğinden ayrılır.' },
-  { e: '🔁', t: 'Unutmadan tekrar et', d: 'Sorular 1, 3, 7, 14 ve 30 gün sonra bildirimle geri gelir. Bildiğin seyrekleşir.' },
+  { e: '📚', t: 'Hazır kartlarla başla', d: 'Tarih, coğrafya, edebiyat, felsefe ve daha fazlası hazır; hiçbir şey yüklemen gerekmez.' },
+  { e: '📱', t: 'Widget ve bildirimle gelsin', d: 'Ana ekranda büyük bir kart görünür, dokununca cevap açılır. Bildirimle de kart gelir.' },
+  { e: '🔁', t: 'Unutmadan tekrar et', d: 'Kartlar 1, 3, 7, 14 ve 30 gün sonra geri gelir. Bildiğin seyrekleşir.' },
 ];
 
 export function Onboarding({ t, update }: { t: Theme; update: (p: Partial<Settings>) => Promise<void> }) {
   const insets = useSafeAreaInsets();
-  const [exam, setExam] = useState<ExamId>('YKS');
+  const [exam, setExam] = useState<ExamId>('YKS_EA');
   const [withDecks, setWithDecks] = useState(true);
   const decks = decksFor(exam);
   const start = async () => {
@@ -32,7 +32,7 @@ export function Onboarding({ t, update }: { t: Theme; update: (p: Partial<Settin
       <ScrollView contentContainerStyle={{ padding: 22, paddingBottom: 40 + insets.bottom }}>
         <Text style={s.logo}>📘</Text>
         <Text style={s.h1}>Soru Defteri</Text>
-        <Text style={s.sub}>Yanlışlarını ve önemli sorularını tek yerde topla, unutmadan tekrar et.</Text>
+        <Text style={s.sub}>Sözel bilgileri bilgi kartlarıyla öğren, unutmadan tekrar et.</Text>
         {STEPS.map((x) => (
           <View key={x.t} style={s.step}>
             <Text style={s.stepE}>{x.e}</Text>
@@ -48,13 +48,13 @@ export function Onboarding({ t, update }: { t: Theme; update: (p: Partial<Settin
           <Text style={s.checkBox}>{withDecks ? '☑' : '☐'}</Text>
           <View style={{ flex: 1 }}>
             <Text style={s.checkTitle}>Hazır bilgi kartlarını ekle (önerilir)</Text>
-            <Text style={s.checkHint}>{decks.length} deste · {totalCards(decks)} kart: tarih, coğrafya, formüller… Hiçbir şey yüklemeden başlarsın.</Text>
+            <Text style={s.checkHint}>{decks.length} deste · {totalCards(decks)} kart: ders ders hazır. Hiçbir şey yüklemeden başlarsın.</Text>
           </View>
         </Pressable>
         <Pressable style={[s.primary, { backgroundColor: t.accent }]} onPress={start}>
           <Text style={s.primaryText}>Başla</Text>
         </Pressable>
-        <Text style={s.note}>Sorular ve fotoğraflar yalnızca telefonunda saklanır. Hesap gerekmez.</Text>
+        <Text style={s.note}>Kartların ve ilerlemen yalnızca telefonunda saklanır. Hesap gerekmez.</Text>
       </ScrollView>
     </LinearGradient>
   );
