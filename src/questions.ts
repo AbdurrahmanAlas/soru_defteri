@@ -124,7 +124,7 @@ export function dueOn(all: Question[], day: number, subjects?: string[]): Questi
 /** Hazır deste kartı: ön yüz, arka yüz. */
 export type DeckLike = { id: string; subject: string; title: string; cards: [string, string][] };
 
-/** Yeni eklenen hazır kartlar bir anda gelmesin: her gün bu kadar yeni kart tekrara girer. */
+/** Yeni eklenen hazır kartlar bir anda gelmesin: ilk grup hemen (bugün), sonra her gün bu kadar yeni kart tekrara girer. */
 export const NEW_PER_DAY = 15;
 
 /** Öğrencinin kendi eklediği kartlar (ücretsiz sınıra yalnız bunlar sayılır). */
@@ -146,7 +146,7 @@ export async function addDecks(decks: DeckLike[], today: number): Promise<number
     d.cards.forEach(([front, back], i) => {
       const id = `${d.id}-${i}`;
       if (have.has(id)) return;
-      const due = today + 1 + Math.floor(k / NEW_PER_DAY);
+      const due = today + Math.floor(k / NEW_PER_DAY);
       k++;
       added.push({
         id, kind: 'kart', title: front, back, thumb: null, deck: d.id, no: ++no, createdAt: Date.now(),

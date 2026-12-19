@@ -151,8 +151,8 @@ const DK = load(ROOT + '/src/decks/index.ts');
   ok(Q.ownCount(allQ) === ownBefore, 'hazır kartlar ücretsiz sınıra sayılmaz');
   const deckCards = allQ.filter((x) => x.deck === d0.id);
   ok(deckCards.every((x) => Q.isTextCard(x) && x.subject === d0.subject), 'hazır kart yazıyla kart olur');
-  ok(Q.dueOn(allQ, today + 1).filter((x) => x.deck).length === Q.NEW_PER_DAY, `ilk gün ${Q.NEW_PER_DAY} yeni kart`);
-  ok(Math.max(...deckCards.map((x) => x.due)) === today + Math.ceil(d0.cards.length / Q.NEW_PER_DAY), 'kartlar günlere yayılır');
+  ok(Q.dueOn(allQ, today).filter((x) => x.deck).length === Q.NEW_PER_DAY, `ilk gün (bugün) ${Q.NEW_PER_DAY} yeni kart`);
+  ok(Math.max(...deckCards.map((x) => x.due)) === today + Math.ceil(d0.cards.length / Q.NEW_PER_DAY) - 1, 'kartlar günlere yayılır');
   ok((await Q.removeDeck(d0.id)) === d0.cards.length && (await Q.loadQuestions()).length === before, 'deste kaldırılır');
 
   console.log(`${passes} geçti, ${fails} kaldı`);
