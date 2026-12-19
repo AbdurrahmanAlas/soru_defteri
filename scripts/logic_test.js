@@ -14,6 +14,7 @@ const ST = load(ROOT + '/src/stats.ts');
 const G = load(ROOT + '/src/pageGrid.ts');
 const PNG = load(ROOT + '/src/png.ts');
 const LAY = load(ROOT + '/src/layout.ts');
+const DK = load(ROOT + '/src/decks/index.ts');
 
 // ---- Leitner
 {
@@ -96,6 +97,31 @@ const LAY = load(ROOT + '/src/layout.ts');
   ok(one.length === 1 && one[0].split === null, 'el yazısı olmayan tek soru');
   fill(40, 120, 560, 860, 250, 250, 250);
   ok(LAY.detectQuestions({ width: W, height: H, data }).length === 0, 'boş sayfada soru yok');
+}
+
+// ---- Hazır desteler: kurallar
+{
+  const ids = new Set();
+  let total = 0, bad = [];
+  for (const d of DK.DECKS) {
+    if (ids.has(d.id)) bad.push('tekrarlanan kimlik ' + d.id);
+    ids.add(d.id);
+    if (!d.cards.length || !d.title || !d.subject || !d.exams.length) bad.push('eksik alan ' + d.id);
+    const fronts = new Set();
+    d.cards.forEach(([f, b], i) => {
+      total++;
+      if (!f || !b || !f.trim() || !b.trim()) bad.push(`${d.id}#${i} boş`);
+      if (f.length > 80) bad.push(`${d.id}#${i} ön yüz uzun (${f.length})`);
+      if (b.length > 160) bad.push(`${d.id}#${i} arka yüz uzun (${b.length})`);
+      if (fronts.has(f)) bad.push(`${d.id}#${i} tekrarlanan ön yüz: ${f}`);
+      fronts.add(f);
+    });
+  }
+  bad.forEach((m) => console.log('  ' + m));
+  ok(bad.length === 0, 'deste kuralları (kimlik, uzunluk, tekrar)');
+  ok(DK.DECKS.length >= 12 && total >= 350, `deste ve kart sayısı (${DK.DECKS.length} deste, ${total} kart)`);
+  ok(DK.decksFor('KPSS').some((d) => d.subject === 'Vatandaşlık') && !DK.decksFor('YKS').some((d) => d.subject === 'Vatandaşlık'), 'sınava göre öneri');
+  ok(DK.decksFor('OTHER').length === DK.DECKS.length, 'destesi olmayan sınavda hepsi');
 }
 
 // ---- Tarih
@@ -188,6 +214,21 @@ const LAY = load(ROOT + '/src/layout.ts');
   const stats = ST.subjectStats(await Q.loadQuestions());
   const fiz = stats.find((x) => x.subject === 'Fizik');
   ok(stats[0].subject === 'Matematik' && fiz.cards === 1 && fiz.yanlis === 1 && fiz.wrongRate === 1, 'ders istatistiği');
+
+  // Hazır deste ekleme: tekrar eklenmez, günlere yayılır, ücretsiz sınıra sayılmaz, kaldırılabilir
+  const before = (await Q.loadQuestions()).length;
+  const ownBefore = Q.ownCount(await Q.loadQuestions());
+  const d0 = DK.DECKS[0];
+  const n1 = await Q.addDecks([d0], today);
+  const n2 = await Q.addDecks([d0], today);
+  let allQ = await Q.loadQuestions();
+  ok(n1 === d0.cards.length && n2 === 0 && allQ.length === before + d0.cards.length, 'deste bir kez eklenir');
+  ok(Q.ownCount(allQ) === ownBefore, 'hazır kartlar ücretsiz sınıra sayılmaz');
+  const deckCards = allQ.filter((x) => x.deck === d0.id);
+  ok(deckCards.every((x) => Q.isTextCard(x) && x.subject === d0.subject), 'hazır kart yazıyla kart olur');
+  ok(Q.dueOn(allQ, today + 1).filter((x) => x.deck).length === Q.NEW_PER_DAY, `ilk gün ${Q.NEW_PER_DAY} yeni kart`);
+  ok(Math.max(...deckCards.map((x) => x.due)) === today + Math.ceil(d0.cards.length / Q.NEW_PER_DAY), 'kartlar günlere yayılır');
+  ok((await Q.removeDeck(d0.id)) === d0.cards.length && (await Q.loadQuestions()).length === before, 'deste kaldırılır');
 
   console.log(`${passes} geçti, ${fails} kaldı`);
   process.exit(fails ? 1 : 0);

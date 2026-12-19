@@ -12,7 +12,7 @@ import { themeOf } from './src/theme';
 import { buyPro, initBilling, loadPro, restorePro } from './src/pro';
 import { loadAdmin, setAdmin } from './src/proStore';
 import { capacity, loadBonus } from './src/limits';
-import { Question, loadQuestions, subscribeQuestions } from './src/questions';
+import { Question, loadQuestions, ownCount, subscribeQuestions } from './src/questions';
 import { dayOf } from './src/dates';
 import { Tab } from './src/screens/types';
 import { Today } from './src/screens/Today';
@@ -232,7 +232,7 @@ function Main() {
       </View>
 
       {detailQ ? (
-        <Detail q={detailQ} t={t} today={today} st={st} remaining={capacity(pro, bonus) - questions.length} onClose={() => setDetail(null)} onChanged={() => {}}
+        <Detail q={detailQ} t={t} today={today} st={st} remaining={capacity(pro, bonus) - ownCount(questions)} onClose={() => setDetail(null)} onChanged={() => {}}
           onReview={(id) => setReview([id])} />
       ) : null}
       {review ? (

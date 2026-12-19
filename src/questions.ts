@@ -15,7 +15,8 @@ export type Question = {
   kind: Kind;
   title: string;            // kartın ön yüzü (ör. "Malazgirt Savaşı" ya da "Türev kuralları"); soruda ''
   back: string;             // kartın arka yüzü, yani cevabı (ör. "1071 – Alparslan"); yoksa ''
-  thumb: string | null;     // widget için küçük kopya (yalnız kartlarda)
+  thumb: string | null;     // widget için küçük kopya
+  deck: string | null;      // hazır desteden geldiyse destenin kimliği (src/decks); öğrencinin kendi eklediğinde null
   no: number;               // öğrenciye görünen sıra numarası ("Soru 12")
   createdAt: number;
   subject: string;
@@ -40,7 +41,7 @@ export async function loadQuestions(): Promise<Question[]> {
   try {
     const raw = await AsyncStorage.getItem(KEY);
     // Kart özelliğinden önce kaydedilen sorular "soru" sayılır
-    cache = raw ? (JSON.parse(raw) as Question[]).map((q) => ({ ...q, kind: q.kind ?? 'soru', title: q.title ?? '', back: q.back ?? '', thumb: q.thumb ?? null })) : [];
+    cache = raw ? (JSON.parse(raw) as Question[]).map((q) => ({ ...q, kind: q.kind ?? 'soru', title: q.title ?? '', back: q.back ?? '', thumb: q.thumb ?? null, deck: q.deck ?? null })) : [];
   } catch {
     cache = [];
   }
@@ -66,13 +67,13 @@ export function subscribeQuestions(f: () => void) {
 
 const newId = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 
-export type NewQuestion = Pick<Question, 'kind' | 'title' | 'back' | 'thumb' | 'subject' | 'topic' | 'tag' | 'image' | 'answer' | 'solutionImage' | 'note'>;
+export type NewQuestion = Partial<Pick<Question, 'deck'>> & Pick<Question, 'kind' | 'title' | 'back' | 'thumb' | 'subject' | 'topic' | 'tag' | 'image' | 'answer' | 'solutionImage' | 'note'>;
 
 export async function addQuestion(q: NewQuestion, today: number, id = newId()): Promise<Question> {
   const all = await loadQuestions();
   const s = initial(today);
   const item: Question = {
-    ...q, id, no: all.reduce((m, x) => Math.max(m, x.no), 0) + 1, createdAt: Date.now(),
+    deck: null, ...q, id, no: all.reduce((m, x) => Math.max(m, x.no), 0) + 1, createdAt: Date.now(),
     box: s.box, due: s.due, learned: s.learned, history: [],
   };
   await persist([...all, item]);
@@ -117,4 +118,51 @@ export function dueOn(all: Question[], day: number, subjects?: string[]): Questi
   return all
     .filter((q) => !q.learned && q.due <= day && (!subjects?.length || subjects.includes(q.subject)))
     .sort((a, b) => a.due - b.due || a.box - b.box || a.no - b.no);
+}
+
+// ── Hazır desteler ──────────────────────────────────────────────────────────
+/** Hazır deste kartı: ön yüz, arka yüz. */
+export type DeckLike = { id: string; subject: string; title: string; cards: [string, string][] };
+
+/** Yeni eklenen hazır kartlar bir anda gelmesin: her gün bu kadar yeni kart tekrara girer. */
+export const NEW_PER_DAY = 15;
+
+/** Öğrencinin kendi eklediği sorular/kartlar (ücretsiz sınıra yalnız bunlar sayılır). */
+export const ownCount = (all: Question[]) => all.filter((q) => !q.deck).length;
+
+/**
+ * Hazır desteleri ekler. Zaten eklenmiş kartlar atlanır (kimlik: deste-sıra).
+ * Kartlar günde NEW_PER_DAY kadar yayılır; önce bekleyen hazır kartların arkasına eklenir.
+ */
+export async function addDecks(decks: DeckLike[], today: number): Promise<number> {
+  const all = await loadQuestions();
+  const have = new Set(all.map((q) => q.id));
+  let no = all.reduce((m, x) => Math.max(m, x.no), 0);
+  // Henüz hiç görülmemiş hazır kartların en geç günü: yeni kartlar onların arkasından gelir
+  const pending = all.filter((q) => q.deck && !q.history.length);
+  let k = pending.length;
+  const added: Question[] = [];
+  for (const d of decks) {
+    d.cards.forEach(([front, back], i) => {
+      const id = `${d.id}-${i}`;
+      if (have.has(id)) return;
+      const due = today + 1 + Math.floor(k / NEW_PER_DAY);
+      k++;
+      added.push({
+        id, kind: 'kart', title: front, back, thumb: null, deck: d.id, no: ++no, createdAt: Date.now(),
+        subject: d.subject, topic: d.title, tag: 'onemli', image: '', answer: null, solutionImage: null, note: '',
+        box: 1, due, learned: false, history: [],
+      });
+    });
+  }
+  if (added.length) await persist([...all, ...added]);
+  return added.length;
+}
+
+/** Destenin kartlarını kaldırır (öğrencinin kendi eklediklerine dokunmaz). */
+export async function removeDeck(deckId: string): Promise<number> {
+  const all = await loadQuestions();
+  const next = all.filter((q) => q.deck !== deckId);
+  if (next.length !== all.length) await persist(next);
+  return all.length - next.length;
 }

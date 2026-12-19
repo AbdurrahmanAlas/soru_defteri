@@ -3,24 +3,27 @@ import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, TextInput
 import { Ionicons } from '@expo/vector-icons';
 import { Card, Chip, Row, ScreenHeader, Segmented } from '../ui';
 import { C } from '../theme';
-import { Kind, addQuestion } from '../questions';
+import { addQuestion, ownCount } from '../questions';
 import { PickSource, deletePhoto, pickPhoto, preparePage, storePhoto, storeThumb } from '../images';
 import { PageSplit } from './PageSplit';
+import { DeckBrowser } from './DeckBrowser';
 import { canAdd, capacity } from '../limits';
 import { RewardCard } from '../ads';
 import { ScreenProps } from './types';
 
 type Photo = { uri: string; width: number; height: number };
+type Mode = 'hazir' | 'soru' | 'kart';
 
 /**
  * Ekle sekmesi.
+ *  - Hazır: sınava göre hazır bilgi desteleri tek dokunuşla eklenir (ücretsiz sınıra sayılmaz).
  *  - Soru: fotoğraf alınır, "kaç soru var?" diye sorulur, sayfa sorulara (ve altlarındaki çözümlere) bölünür.
  *  - Bilgi kartı: ön yüze soru/ipucu, arka yüze cevap yazılır (isteğe bağlı fotoğraf: harita, tablo, formül).
  */
 export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo, onAdded, onReward }: ScreenProps & {
   onAdded: () => void; onReward: () => void;
 }) {
-  const [kind, setKind] = useState<Kind>('soru');
+  const [kind, setKind] = useState<Mode>('hazir');
   const [page, setPage] = useState<Photo | null>(null);
   const [busy, setBusy] = useState(false);
   // Bilgi kartı alanları
@@ -31,7 +34,8 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
   const [savedNote, setSavedNote] = useState<string | null>(null);
   const frontRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
-  const full = !canAdd(questions.length, pro, bonus);
+  const own = ownCount(questions);
+  const full = !canAdd(own, pro, bonus);
   const cap = capacity(pro, bonus);
 
   const denied = () => Alert.alert('Kamera izni gerekli', 'Kamera iznini telefon ayarlarından açabilir ya da galeriden seçebilirsin.');
@@ -90,28 +94,25 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
     askNotify();
   };
 
-  if (full && !page) {
-    return (
-      <View>
-        <ScreenHeader title="Ekle" emoji="📸" />
-        <Card title={`Ücretsiz sınıra geldin (${cap})`} hint="Reklam izleyerek hak kazanabilir ya da Pro ile sınırsız ekleyebilirsin. Öğrendiğin soruları silerek de yer açabilirsin." icon="lock-closed" />
-        <RewardCard pro={pro} onReward={onReward} />
-        <Pressable style={[s.primary, { backgroundColor: t.accent }]} onPress={() => goTo('settings')}>
-          <Text style={s.primaryText}>Pro'yu gör</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
   return (
     <View>
-      <ScreenHeader title="Ekle" subtitle={pro ? undefined : `${questions.length} / ${cap} hak kullanıldı`} emoji="📸" />
+      <ScreenHeader title="Ekle" subtitle={pro ? undefined : `${own} / ${cap} hak kullanıldı`} emoji="📸" />
 
       <View style={{ marginBottom: 16 }}>
-        <Segmented<Kind> options={[{ id: 'soru', label: '📸 Soru' }, { id: 'kart', label: '💡 Bilgi kartı' }]} value={kind} onChange={setKind} accent={t.accent} />
+        <Segmented<Mode> options={[{ id: 'hazir', label: '📚 Hazır' }, { id: 'soru', label: '📸 Soru' }, { id: 'kart', label: '💡 Kartım' }]} value={kind} onChange={setKind} accent={t.accent} />
       </View>
 
-      {kind === 'soru' ? (
+      {full && kind !== 'hazir' ? (
+        <>
+          <Card title={`Ücretsiz sınıra geldin (${cap})`} hint="Reklam izleyerek hak kazanabilir ya da Pro ile sınırsız ekleyebilirsin. Hazır kartlar bu sınıra sayılmaz." icon="lock-closed" />
+          <RewardCard pro={pro} onReward={onReward} />
+          <Pressable style={[s.primary, { backgroundColor: t.accent }]} onPress={() => goTo('settings')}>
+            <Text style={s.primaryText}>Pro'yu gör</Text>
+          </Pressable>
+        </>
+      ) : kind === 'hazir' ? (
+        <DeckBrowser st={st} t={t} update={update} questions={questions} today={today} />
+      ) : kind === 'soru' ? (
         <>
           <BigButton icon="camera" label="Fotoğraf çek" accent={t.accent} onPress={() => pickQuestions('camera')} disabled={busy} />
           <BigButton icon="images" label="Galeriden seç" accent={t.accent} onPress={() => pickQuestions('library')} disabled={busy} />
@@ -158,7 +159,7 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
       )}
 
       {page ? (
-        <PageSplit page={page} st={st} t={t} today={today} remaining={cap - questions.length}
+        <PageSplit page={page} st={st} t={t} today={today} remaining={cap - own}
           onClose={(n) => {
             setPage(null);
             if (n > 0) {

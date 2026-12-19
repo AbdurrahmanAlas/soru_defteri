@@ -33,7 +33,7 @@ export function Today({ st, t, pro, questions, today, goTo, openReview, streak }
           </Pressable>
         ) : (
           <Text style={s.heroHint}>
-            {questions.length === 0 ? 'Defterin boş. Yanlış yaptığın ya da önemli bulduğun ilk soruyu ekle.' : 'Bugünkü tekrarlar tamam. Yarın görüşürüz ✓'}
+            {questions.length === 0 ? 'Defterin boş. Ekle sekmesinden hazır kartları tek dokunuşla ekleyebilirsin.' : 'Bugünkü tekrarlar tamam. Yarın görüşürüz ✓'}
           </Text>
         )}
       </LinearGradient>
@@ -57,7 +57,7 @@ export function Today({ st, t, pro, questions, today, goTo, openReview, streak }
 
       <Pressable onPress={() => goTo('add')} style={[s.addBtn, { borderColor: t.accent }]}>
         <Ionicons name="camera" size={20} color={t.accent} />
-        <Text style={[s.addText, { color: t.accent }]}>Soru ekle</Text>
+        <Text style={[s.addText, { color: t.accent }]}>Ekle</Text>
       </Pressable>
 
       <AdBanner pro={pro} />
