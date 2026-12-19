@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, LayoutChangeEvent, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card, Chip, Row, Segmented } from '../ui';
 import { C, Theme } from '../theme';
 import { CHOICES, Tag, addQuestion } from '../questions';
-import { THUMB_EDGE, THUMB_QUALITY, deletePhoto, storeCrop } from '../images';
+import { THUMB_EDGE, THUMB_QUALITY, analyzePage, deletePhoto, storeCrop } from '../images';
 import { Cell, Edge, PRESETS, DEFAULT_SPLIT, dragCell, gridCells, questionRect, solutionRect } from '../pageGrid';
 import { Settings } from '../storage';
 
@@ -45,9 +45,10 @@ export function PageSplit({ page, st, t, today, remaining, onClose, defaults }: 
   defaults?: { subject: string; topic: string; tag: Tag };
 }) {
   const insets = useSafeAreaInsets();
-  const [step, setStep] = useState<'count' | 'edit'>('count');
+  const [step, setStep] = useState<'auto' | 'count' | 'edit'>('auto');
   const [cells, setCells] = useState<Cell[]>([]);
-  const [preset, setPreset] = useState('2x2');
+  const [preset, setPreset] = useState('auto');
+  const [found, setFound] = useState<Cell[]>([]);
   const [sel, setSel] = useState(0);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [subject, setSubject] = useState(defaults?.subject ?? st.subjects[0] ?? 'Genel');
@@ -62,7 +63,24 @@ export function PageSplit({ page, st, t, today, remaining, onClose, defaults }: 
   const dispH = dispW / ratio;
   const onLayout = (e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
 
+  // Açılışta sorular kendiliğinden bulunur; bulunamazsa "kaç soru var?" diye sorulur
+  useEffect(() => {
+    let alive = true;
+    analyzePage(page).then((c) => {
+      if (!alive) return;
+      setFound(c);
+      if (c.length) { setCells(c); setPreset('auto'); setSel(0); setStep('edit'); }
+      else setStep('count');
+    });
+    return () => { alive = false; };
+  }, [page]);
+
   const applyPreset = (id: string) => {
+    if (id === 'auto') {
+      if (!found.length) return;
+      setPreset('auto'); setCells(found); setSel(0); setStep('edit');
+      return;
+    }
     const p = PRESETS.find((x) => x.id === id)!;
     setPreset(id);
     // Tek soruda çerçeve bütün fotoğraf, çözüm kısmı kapalı başlar
@@ -133,12 +151,13 @@ export function PageSplit({ page, st, t, today, remaining, onClose, defaults }: 
       <LinearGradient colors={[t.bg1, t.bg2]} style={{ flex: 1, paddingTop: insets.top }}>
         <View style={s.top}>
           <Pressable onPress={() => onClose(0)} hitSlop={12}><Ionicons name="close" size={28} color="#fff" /></Pressable>
-          <Text style={s.topTitle}>{step === 'count' ? 'Soruları ayır' : 'Çerçeveleri ayarla'}</Text>
+          <Text style={s.topTitle}>Soruları ayır</Text>
           <View style={{ width: 28 }} />
         </View>
 
         {step === 'edit' ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.presets} style={{ flexGrow: 0 }}>
+            {found.length ? <Chip label="✨ Otomatik" on={preset === 'auto'} onPress={() => applyPreset('auto')} accent={t.accent} /> : null}
             {PRESETS.map((p) => <Chip key={p.id} label={p.label} on={preset === p.id} onPress={() => applyPreset(p.id)} accent={t.accent} />)}
             <Chip label="+ Çerçeve" on={false} onPress={addCell} accent={t.accent} />
           </ScrollView>
@@ -187,8 +206,14 @@ export function PageSplit({ page, st, t, today, remaining, onClose, defaults }: 
           ) : null}
         </View>
 
-        {step === 'count' ? (
+        {step === 'auto' ? (
+          <View style={{ padding: 24, paddingBottom: 32 + insets.bottom, alignItems: 'center' }}>
+            <ActivityIndicator color={t.accent} size="large" />
+            <Text style={[s.countTitle, { marginTop: 12 }]}>Sorular bulunuyor…</Text>
+          </View>
+        ) : step === 'count' ? (
           <View style={{ padding: 16, paddingBottom: 24 + insets.bottom }}>
+            <Text style={s.small}>Sorular kendiliğinden ayrılamadı.</Text>
             <Text style={s.countTitle}>Bu fotoğrafta kaç soru var?</Text>
             <View style={s.countRow}>
               {COUNTS.map((c) => (
@@ -200,6 +225,12 @@ export function PageSplit({ page, st, t, today, remaining, onClose, defaults }: 
           </View>
         ) : (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24 + insets.bottom }} keyboardShouldPersistTaps="handled">
+          {preset === 'auto' ? (
+            <View style={[s.foundBox, { borderColor: C.success }]}>
+              <Text style={s.foundText}>✓ {cells.length} soru bulundu</Text>
+              <Text style={s.foundHint}>Mavi kısım soru, yeşil kısım çözüm. Doğru değilse çerçeveye dokunup kaydır ya da yukarıdan başka düzen seç.</Text>
+            </View>
+          ) : null}
           {cur ? (
             <Card title={`Soru ${sel + 1}`} hint="Mavi kısım soru, yeşil kısım çözüm. Kenarlardaki noktaları ve yeşil çizgiyi sürükleyerek ayarla.">
               <Segmented options={[{ id: 'sol', label: 'Çözüm var' }, { id: 'none', label: 'Çözüm yok' }]} value={cur.split == null ? 'none' : 'sol'}
@@ -245,6 +276,9 @@ const s = StyleSheet.create({
   hSplit: { position: 'absolute', left: 0, height: HANDLE, justifyContent: 'center', alignItems: 'center' },
   splitLine: { position: 'absolute', left: 0, right: 0, height: 2 },
   splitKnob: { width: 26, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  foundBox: { borderWidth: 1.5, borderRadius: 18, padding: 14, marginBottom: 14, backgroundColor: 'rgba(52,211,153,0.10)' },
+  foundText: { color: '#fff', fontSize: 18, fontWeight: '900' },
+  foundHint: { color: C.muted, fontSize: 13, marginTop: 4, lineHeight: 18 },
   countTitle: { color: '#fff', fontSize: 20, fontWeight: '900', textAlign: 'center', marginBottom: 14 },
   countRow: { flexDirection: 'row', gap: 12 },
   countBtn: { flex: 1, height: 72, borderRadius: 20, borderWidth: 2, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },

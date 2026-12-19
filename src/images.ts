@@ -1,6 +1,9 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { base64ToBytes, decodePNG } from './png';
+import { detectQuestions } from './layout';
+import type { Cell } from './pageGrid';
 
 // Fotoğraflar yalnızca telefonda, uygulamanın kendi klasöründe saklanır. Sunucuya gönderilmez.
 const DIR_NAME = 'sorular';
@@ -134,4 +137,19 @@ export function deletePhoto(name: string | null | undefined) {
 /** Fotoğrafların telefonda kapladığı toplam yer (bayt). */
 export function photosSize(): number {
   try { return dir().size ?? 0; } catch { return 0; }
+}
+
+const ANALYZE_WIDTH = 600; // çözümleme için küçük kopya: yeterince ayrıntılı, telefonda hızlı
+
+/** Sayfadaki soruları ve çözümlerini kendiliğinden bulur (internetsiz). Bulamazsa boş liste. */
+export async function analyzePage(page: { uri: string; width: number; height: number }): Promise<Cell[]> {
+  try {
+    const ctx = ImageManipulator.manipulate(page.uri);
+    if (page.width > ANALYZE_WIDTH) ctx.resize({ width: ANALYZE_WIDTH, height: null });
+    const out = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.PNG, base64: true });
+    if (!out.base64) return [];
+    return detectQuestions(decodePNG(base64ToBytes(out.base64)));
+  } catch {
+    return [];
+  }
 }

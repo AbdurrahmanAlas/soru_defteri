@@ -12,6 +12,8 @@ const S = load(ROOT + '/src/storage.ts');
 const LIM = load(ROOT + '/src/limits.ts');
 const ST = load(ROOT + '/src/stats.ts');
 const G = load(ROOT + '/src/pageGrid.ts');
+const PNG = load(ROOT + '/src/png.ts');
+const LAY = load(ROOT + '/src/layout.ts');
 
 // ---- Leitner
 {
@@ -46,6 +48,54 @@ const G = load(ROOT + '/src/pageGrid.ts');
   const sp = G.dragCell(c, 'split', 0, c.h * 0.2); ok(near(sp.split, 0.6), 'ayırma çizgisi kayar');
   ok(near(G.dragCell(c, 'split', 0, 10).split, 0.9), 'ayırma çizgisi sınırda durur');
   ok(G.PRESETS.find((p) => p.id === '2x3').cols * 3 === G.gridCells(2, 3).length, '2×3 ızgara 6 çerçeve');
+}
+
+// ---- PNG çözücü (Node zlib ile üretilen küçük PNG)
+{
+  const zlib = require('zlib');
+  const w = 3, h = 2, rows = [];
+  for (let y = 0; y < h; y++) { rows.push(Buffer.from([y === 0 ? 0 : 2])); for (let x = 0; x < w; x++) rows.push(Buffer.from(y === 0 ? [x * 100, 50, 200, 255] : [1, 1, 1, 0])); }
+  const chunk = (t, d) => { const b = Buffer.alloc(12 + d.length); b.writeUInt32BE(d.length, 0); b.write(t, 4, 'ascii'); d.copy(b, 8); return b; };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 6;
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(Buffer.concat(rows))), chunk('IEND', Buffer.alloc(0))]);
+  const img = PNG.decodePNG(PNG.base64ToBytes(png.toString('base64')));
+  ok(img.width === 3 && img.height === 2, 'PNG boyutu');
+  ok(img.data[4] === 100 && img.data[6] === 200, 'PNG piksel (filtre 0)');
+  ok(img.data[12 + 4] === 101 && img.data[12 + 5] === 51, 'PNG piksel (filtre 2: yukarıdaki + fark)');
+}
+
+// ---- Sayfadan soruları kendiliğinden bulma (yapay test sayfası)
+{
+  // Koyu ekran çerçevesi içinde beyaz kâğıt; üstte iki sütunu kesen başlık çubuğu; her sütunda 2 soru:
+  // gri "basılı" satırlar (soru + şıklar), altında pembe "el yazısı" satırlar
+  const W = 600, H = 900, data = new Uint8Array(W * H * 4);
+  const fill = (x0, y0, x1, y1, r, g, b) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const p = (y * W + x) * 4; data[p] = r; data[p + 1] = g; data[p + 2] = b; data[p + 3] = 255; } };
+  fill(0, 0, W, H, 25, 25, 30);           // telefon ekranı / tarayıcı
+  fill(40, 120, 560, 860, 250, 250, 250);  // kâğıt
+  fill(60, 140, 540, 160, 40, 140, 200);   // başlık çubuğu (iki sütunu keser)
+  fill(299, 170, 301, 840, 200, 200, 200); // ortadaki ince ayırma çizgisi
+  const question = (x0, x1, y) => {
+    for (let i = 0; i < 3; i++) fill(x0, y + i * 22, x1 - (i === 2 ? 60 : 0), y + i * 22 + 10, 60, 60, 60);   // soru satırları
+    for (let c = 0; c < 5; c++) fill(x0 + c * 45, y + 75, x0 + c * 45 + 28, y + 85, 70, 70, 70);            // şıklar
+    for (let i = 0; i < 3; i++) for (let x = x0 + 10; x < x1 - 30; x += 9) fill(x, y + 105 + i * 26, x + 5, y + 117 + i * 26, 225, 80, 160); // el yazısı
+  };
+  question(70, 280, 190); question(70, 280, 500); question(320, 530, 190); question(320, 530, 500);
+  const cells = LAY.detectQuestions({ width: W, height: H, data });
+  ok(cells.length === 4, `4 soru bulundu (${cells.length})`);
+  const px = (c) => ({ x0: c.x * W, y0: c.y * H, x1: (c.x + c.w) * W, y1: (c.y + c.h) * H, s: c.split == null ? null : c.y * H + c.h * H * c.split });
+  const P4 = cells.map(px);
+  ok(P4.length === 4 && P4[0].x1 < 300 && P4[1].x1 < 300 && P4[2].x0 > 300 && P4[3].x0 > 300, 'sütunlar doğru: önce sol, sonra sağ');
+  ok(P4.length === 4 && P4[0].y1 < P4[1].y0 && P4[2].y1 < P4[3].y0, 'sorular üst üste binmiyor');
+  ok(P4.every((c) => c.y0 > 160), 'başlık çubuğu ve ekran çerçevesi dışarıda');
+  ok(P4.every((c, i) => c.s != null && c.s > [190, 500, 190, 500][i] + 85 && c.s < [190, 500, 190, 500][i] + 105), 'çözüm çizgisi şıkların altında, el yazısının üstünde');
+  // Renkli yazı yoksa çözüm kısmı yok; boş sayfada soru yok
+  fill(40, 120, 560, 860, 250, 250, 250);
+  question(70, 280, 190);
+  fill(70, 290, 280, 400, 250, 250, 250);
+  const one = LAY.detectQuestions({ width: W, height: H, data });
+  ok(one.length === 1 && one[0].split === null, 'el yazısı olmayan tek soru');
+  fill(40, 120, 560, 860, 250, 250, 250);
+  ok(LAY.detectQuestions({ width: W, height: H, data }).length === 0, 'boş sayfada soru yok');
 }
 
 // ---- Tarih

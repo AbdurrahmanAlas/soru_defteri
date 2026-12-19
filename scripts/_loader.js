@@ -34,6 +34,7 @@ function load(file) {
   const req = (spec) => {
     if (stubs[spec]) return stubs[spec];
     if (spec.startsWith('.')) return load(resolveFile(spec, file));
+    if (spec === 'pako') return require('/opt/node-tools/node_modules/pako');
     return anyProxy();
   };
   new Function('module', 'exports', 'require', out)(mod, mod.exports, req);
