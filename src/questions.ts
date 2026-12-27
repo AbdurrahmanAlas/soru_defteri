@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Box, Sched, initial, review, unlearn } from './leitner';
 
 export type Tag = 'yanlis' | 'onemli';
-/** Uygulamada yalnız bilgi kartı var (yazıyla ön/arka yüz ve/veya fotoğraf; hatırladım / hatırlamadım ile tekrar). 'soru' eski sürümlerden kalma değerdir. */
+/** soru: fotoğrafı çekilen yanlış/önemli soru (isteğe bağlı çözüm fotoğrafı) · kart: yazıyla ön/arka yüz ve/veya fotoğraf (hazır desteler de kart). */
 export type Kind = 'soru' | 'kart';
 export type Choice = 'A' | 'B' | 'C' | 'D' | 'E';
 export const CHOICES: Choice[] = ['A', 'B', 'C', 'D', 'E'];
@@ -40,8 +40,7 @@ export async function loadQuestions(): Promise<Question[]> {
   if (cache) return cache;
   try {
     const raw = await AsyncStorage.getItem(KEY);
-    // Uygulama yalnız bilgi kartı içerir: eski sürümlerde kaydedilmiş fotoğraflı sorular listeye alınmaz
-    cache = raw ? (JSON.parse(raw) as Question[]).filter((q) => q.kind === 'kart').map((q) => ({ ...q, title: q.title ?? '', back: q.back ?? '', thumb: q.thumb ?? null, deck: q.deck ?? null })) : [];
+    cache = raw ? (JSON.parse(raw) as Question[]).map((q) => ({ ...q, kind: q.kind ?? 'soru', title: q.title ?? '', back: q.back ?? '', thumb: q.thumb ?? null, deck: q.deck ?? null })) : [];
   } catch {
     cache = [];
   }
@@ -107,8 +106,8 @@ export async function restoreLearned(id: string, today: number) {
   await updateQuestion(id, unlearn(today));
 }
 
-/** Ekranda görünen ad: kartın ön yüzü. */
-export const displayName = (q: Question) => q.title || `Kart ${q.no}`;
+/** Ekranda görünen ad: sorularda "Soru 12", kartlarda ön yüz. */
+export const displayName = (q: Question) => (q.kind === 'soru' ? `Soru ${q.no}` : q.title || `Kart ${q.no}`);
 
 /** Yazıyla kart mı (ön yüzü ve cevabı yazılı)? Böyle kartta önce ön yüz görünür, "Göster" ile cevap açılır. */
 export const isTextCard = (q: Question) => q.kind === 'kart' && !!q.back;

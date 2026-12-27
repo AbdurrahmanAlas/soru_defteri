@@ -1,6 +1,6 @@
-# Soru Defteri: bilgi kartları
+# Soru Defteri: yanlış soru defteri
 
-Sözel ve sayısal bilgileri **bilgi kartlarıyla** öğreten, aralıklı tekrarla (Leitner) unutturmayan Android uygulaması. Öğrenci hiçbir şey yüklemeden başlar: sınavına göre hazır kart desteleri tek dokunuşla eklenir. Kartlar ana ekran widget'ında ve bildirimde gelir. Fotoğraftan soru ekleme özelliği kaldırıldı; uygulama yalnızca kartlarla çalışır.
+Öğrencinin yanlış yaptığı sorunun fotoğrafını çekip (ders ve Yanlış/Önemli etiketiyle, isteğe bağlı çözüm fotoğrafıyla) kaydettiği, sorunun aralıklı tekrarla (Leitner) karşısına çıktığı Android uygulaması. Yan özellik olarak sınava göre hazır bilgi kartları da var. Soru ve kartlar ana ekran widget'ında ve bildirimde gelir. Her şey telefonda saklanır.
 
 Kelime Pop (`kelime_bildirimi`) ile aynı altyapı: Expo SDK 58, React Native, TypeScript. Bildirim, widget, reklam ve Pro kodu oradan taşındı.
 

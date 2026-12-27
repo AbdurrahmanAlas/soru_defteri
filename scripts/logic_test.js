@@ -86,12 +86,17 @@ const DK = load(ROOT + '/src/decks/index.ts');
   const a = all.find((x) => x.id === 'a');
   ok(a.box === 2 && a.due === today + 3 && a.history.length === 1, 'cevap kaydı Leitner kutusunu günceller');
 
-  // Eski sürümden kalan fotoğraflı sorular listeye alınmaz
+  // Fotoğraflı sorular da yüklenir (kind'i olmayan eski kayıt soru sayılır)
   const raw = JSON.parse(mem['questions.v1']);
-  raw.push({ ...raw[0], id: 'eski', kind: 'soru' }, { ...raw[0], id: 'eski2', kind: undefined });
+  raw.push({ ...raw[0], id: 'eski', kind: 'soru', tag: 'yanlis', image: 's.jpg', solutionImage: 'c.jpg', title: '', back: '' }, { ...raw[0], id: 'eski2', kind: undefined });
   mem['questions.v1'] = JSON.stringify(raw);
   all = await Q.reloadQuestions();
-  ok(all.length === 4 && all.every((x) => x.kind === 'kart'), 'eski sorular yüklenmez');
+  ok(all.length === 6 && all.find((x) => x.id === 'eski2').kind === 'soru', 'sorular ve kartlar birlikte yüklenir');
+  const sq = all.find((x) => x.id === 'eski');
+  ok(Q.displayName(sq) === `Soru ${sq.no}`, 'sorunun adı "Soru N"');
+  ok(P.reminderText(sq).title.includes(`Soru ${sq.no}`) && P.reminderText(sq).body.startsWith('Yanlış soru'), 'soru bildirimi');
+  ok(P.widgetItems(all, S.DEFAULTS, today).some((x) => x.id === 'eski'), 'widget sorularla da döner');
+  raw.splice(4, 2); mem['questions.v1'] = JSON.stringify(raw); all = await Q.reloadQuestions();
 
   // Bildirim planı
   const s = { ...S.DEFAULTS, enabled: true, intervalMin: 60, startMin: 17 * 60, endMin: 20 * 60, fillCards: true, notifySubjects: [] };

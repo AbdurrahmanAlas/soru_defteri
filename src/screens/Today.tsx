@@ -26,7 +26,7 @@ export function Today({ st, t, pro, questions, today, goTo, openReview, streak }
 
       <LinearGradient colors={[t.g1, t.g2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
         <Text style={s.heroSmall}>Tekrar bekleyen</Text>
-        <Text style={s.heroBig}>{due.length} kart</Text>
+        <Text style={s.heroBig}>{due.length} tekrar</Text>
         {due.length > 0 ? (
           <Pressable style={s.solveBtn} onPress={() => openReview(due.map((q) => q.id))}>
             <Ionicons name="play" size={18} color="#111" />
@@ -34,7 +34,7 @@ export function Today({ st, t, pro, questions, today, goTo, openReview, streak }
           </Pressable>
         ) : (
           <Text style={s.heroHint}>
-            {questions.length === 0 ? 'Defterin boş. Ekle sekmesinden hazır kartları tek dokunuşla ekleyebilirsin.' : 'Bugünkü tekrarlar tamam. Yarın görüşürüz ✓'}
+            {questions.length === 0 ? 'Defterin boş. Ekle sekmesinden yanlış yaptığın sorunun fotoğrafını ekleyebilirsin.' : 'Bugünkü tekrarlar tamam. Yarın görüşürüz ✓'}
           </Text>
         )}
       </LinearGradient>
@@ -58,7 +58,7 @@ export function Today({ st, t, pro, questions, today, goTo, openReview, streak }
 
       <Pressable onPress={() => goTo('add')} style={[s.addBtn, { borderColor: t.accent }]}>
         <Ionicons name="add-circle" size={20} color={t.accent} />
-        <Text style={[s.addText, { color: t.accent }]}>Kart ekle</Text>
+        <Text style={[s.addText, { color: t.accent }]}>Soru ekle</Text>
       </Pressable>
 
       <Pressable onPress={addWidgetToHome} style={[s.addBtn, { borderColor: t.accent, marginTop: 10, borderStyle: 'solid' }]}>

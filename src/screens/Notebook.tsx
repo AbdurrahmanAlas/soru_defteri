@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Card, Chip, Row, ScreenHeader, Segmented } from '../ui';
 import { C } from '../theme';
-import { Question, displayName } from '../questions';
+import { Question, TAG_LABEL, displayName } from '../questions';
 import { imageUri } from '../images';
 import { subjectEmoji } from '../subjects';
 import { AdBanner } from '../ads';
@@ -19,28 +19,33 @@ export function dueLabel(q: Question, today: number): string {
 export function Notebook({ st, t, pro, questions, today, openDetail }: ScreenProps) {
   const [subject, setSubject] = useState<string | null>(null);
   const [learned, setLearned] = useState(false);
+  const [type, setType] = useState<'all' | 'soru' | 'kart'>('all');
   const [q, setQ] = useState('');
   const [limit, setLimit] = useState(PAGE);
   // Süzgeç değişince liste başa döner (1000'den fazla kartı birden çizmek telefonu dondurur)
-  useEffect(() => { setLimit(PAGE); }, [subject, learned, q]);
+  useEffect(() => { setLimit(PAGE); }, [subject, learned, q, type]);
 
   const subjects = [...new Set([...st.subjects, ...questions.map((x) => x.subject)])].filter((x) => questions.some((y) => y.subject === x));
   const needle = q.trim().toLocaleLowerCase('tr');
   const list = questions
     .filter((x) => x.learned === learned)
     .filter((x) => !subject || x.subject === subject)
+    .filter((x) => type === 'all' || x.kind === type)
     .filter((x) => !needle || `${x.subject} ${x.topic} ${x.title} ${x.back} ${x.note}`.toLocaleLowerCase('tr').includes(needle))
     .sort((a, b) => b.createdAt - a.createdAt);
 
   return (
     <View>
-      <ScreenHeader title="Defterim" subtitle={`${questions.length} kart`} emoji="📒" />
+      <ScreenHeader title="Defterim" subtitle={`${questions.length} kayıt`} emoji="📒" />
 
       {questions.length === 0 ? (
-        <Card title="Henüz kart yok" hint="Ekle sekmesinden hazır kartları ekleyebilir ya da kendi kartını yazabilirsin." icon="document-text" />
+        <Card title="Defterin boş" hint="Ekle sekmesinden yanlış yaptığın sorunun fotoğrafını ekleyebilir, hazır kartları da ekleyebilirsin." icon="document-text" />
       ) : (
         <>
           <TextInput value={q} onChangeText={setQ} placeholder="Ara: kart, konu, ders" placeholderTextColor={C.muted} style={s.search} />
+          <View style={{ marginBottom: 10 }}>
+            <Segmented<'all' | 'soru' | 'kart'> options={[{ id: 'all', label: 'Hepsi' }, { id: 'soru', label: '📸 Sorular' }, { id: 'kart', label: '💡 Kartlar' }]} value={type} onChange={setType} accent={t.accent} />
+          </View>
           <View style={{ marginBottom: 10 }}>
             <Row>
               <Chip label="Tümü" on={!subject} onPress={() => setSubject(null)} accent={t.accent} />
@@ -53,7 +58,7 @@ export function Notebook({ st, t, pro, questions, today, openDetail }: ScreenPro
             <Segmented options={[{ id: 'active', label: 'Tekrarda' }, { id: 'learned', label: 'Öğrenilenler' }]} value={learned ? 'learned' : 'active'} onChange={(v) => setLearned(v === 'learned')} accent={t.accent} />
           </View>
 
-          {list.length === 0 ? <Text style={s.empty}>Bu filtrede kart yok.</Text> : null}
+          {list.length === 0 ? <Text style={s.empty}>Bu filtrede kayıt yok.</Text> : null}
           {list.slice(0, limit).map((x) => (
             <Pressable key={x.id} style={s.item} onPress={() => openDetail(x.id)}>
               {x.image ? <Image source={{ uri: imageUri(x.image) }} style={s.thumb} /> : (
@@ -64,14 +69,14 @@ export function Notebook({ st, t, pro, questions, today, openDetail }: ScreenPro
                 {x.back ? <Text style={s.topic} numberOfLines={1}>{x.back}</Text> : x.topic && x.topic !== x.title ? <Text style={s.topic} numberOfLines={1}>{x.topic}</Text> : null}
                 <View style={s.meta}>
                   {!x.learned ? <Boxes box={x.box} accent={t.accent} /> : null}
-                  <Text style={s.due}>{dueLabel(x, today)}</Text>
+                  <Text style={s.due}>{x.kind === 'soru' ? `${TAG_LABEL[x.tag]} · ` : ''}{dueLabel(x, today)}</Text>
                 </View>
               </View>
             </Pressable>
           ))}
           {list.length > limit ? (
             <Pressable style={[s.more, { borderColor: t.accent }]} onPress={() => setLimit(limit + PAGE)}>
-              <Text style={[s.moreText, { color: t.accent }]}>Daha fazla göster ({list.length - limit} kart daha)</Text>
+              <Text style={[s.moreText, { color: t.accent }]}>Daha fazla göster ({list.length - limit} kayıt daha)</Text>
             </Pressable>
           ) : null}
         </>

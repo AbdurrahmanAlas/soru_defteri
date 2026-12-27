@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, Theme } from '../theme';
-import { Question, displayName, recordAnswer } from '../questions';
+import { Question, TAG_LABEL, displayName, recordAnswer } from '../questions';
 import { imageUri } from '../images';
 import { INTERVALS } from '../leitner';
 import { subjectEmoji } from '../subjects';
@@ -29,6 +29,10 @@ export function Review({ ids, questions, t, today, onClose, onAnswered }: {
   const [nextBox, setNextBox] = useState<{ learned: boolean; days: number } | null>(null);
 
   const q = queue[i];
+  const isQ = q?.kind === 'soru';
+  const hasSol = isQ && (!!q.solutionImage || !!q.note);
+  // Çözümü olmayan soruda öğrenci doğrudan "doğru / yanlış" der
+  const open = shown || (isQ && !hasSol);
 
   // Kaydırma: cevap açıkken sağa = Hatırladım, sola = Hatırlamadım; cevap kapalıyken kaydırınca kart açılır.
   const dx = useRef(new Animated.Value(0)).current;
@@ -55,7 +59,7 @@ export function Review({ ids, questions, t, today, onClose, onAnswered }: {
     onAnswered();
   };
 
-  live.current = { shown, phase, finish, reveal: () => setShown(true) };
+  live.current = { shown: open, phase, finish, reveal: () => setShown(true) };
 
   const next = () => {
     setOk(null); setNextBox(null); setShown(false);
@@ -77,19 +81,39 @@ export function Review({ ids, questions, t, today, onClose, onAnswered }: {
           <Text style={s.doneEmoji}>{score.wrong === 0 && score.right > 0 ? '🎉' : '💪'}</Text>
           <Text style={s.doneTitle}>Tekrar bitti</Text>
           <Text style={s.doneText}>{score.right} doğru · {score.wrong} yanlış</Text>
-          <Text style={s.doneHint}>Hatırladığın kartlar daha seyrek, unuttukların yarın tekrar gelecek.</Text>
+          <Text style={s.doneHint}>Doğru yaptıkların daha seyrek, yanlış yaptıkların yarın tekrar gelecek.</Text>
           <Pressable style={[s.primary, { backgroundColor: t.accent, alignSelf: 'stretch' }]} onPress={onClose}><Text style={s.primaryText}>Tamam</Text></Pressable>
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 40 + insets.bottom }}>
           <View style={s.head}>
             <Text style={s.title}>{subjectEmoji(q.subject)} {q.subject} · {displayName(q)}</Text>
-            <Text style={[s.tag, { color: t.accent, borderColor: t.accent }]}>Kart</Text>
+            <Text style={[s.tag, { color: t.accent, borderColor: t.accent }]}>{isQ ? TAG_LABEL[q.tag] : 'Kart'}</Text>
           </View>
           {q.topic && q.topic !== q.title ? <Text style={s.topic}>{q.topic}</Text> : null}
 
           <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: dx }, { rotate: dx.interpolate({ inputRange: [-300, 0, 300], outputRange: ['-6deg', '0deg', '6deg'] }) }] }}>
-          {!shown && phase === 'ask' ? (
+          {isQ ? (
+            <>
+              {q.image ? (
+                <Pressable onPress={() => setZoom(imageUri(q.image))} style={s.imgWrap}>
+                  <Image source={{ uri: imageUri(q.image) }} style={s.img} resizeMode="contain" />
+                  <View style={s.zoomHint}><Ionicons name="expand" size={14} color="#fff" /></View>
+                </Pressable>
+              ) : null}
+              {open && hasSol ? (
+                <View style={s.sol}>
+                  <Text style={[s.faceLabel, { color: C.success }]}>ÇÖZÜM</Text>
+                  {q.solutionImage ? (
+                    <Pressable onPress={() => setZoom(imageUri(q.solutionImage!))} style={s.imgWrap}>
+                      <Image source={{ uri: imageUri(q.solutionImage) }} style={s.img} resizeMode="contain" />
+                    </Pressable>
+                  ) : null}
+                  {q.note ? <Text style={s.note}>📝 {q.note}</Text> : null}
+                </View>
+              ) : null}
+            </>
+          ) : !shown && phase === 'ask' ? (
             <View style={s.cardCover}>
               <Text style={s.faceLabel}>ÖN YÜZ</Text>
               <Text style={s.cardCoverTitle}>{q.title || 'Bu kart'}</Text>
@@ -117,30 +141,35 @@ export function Review({ ids, questions, t, today, onClose, onAnswered }: {
 
           </Animated.View>
 
-          {phase === 'ask' && shown ? (
+          {phase === 'ask' && isQ && !open ? (
+            <Pressable style={[s.primary, { backgroundColor: t.accent }]} onPress={() => setShown(true)}>
+              <Text style={s.primaryText}>Çözümü göster</Text>
+            </Pressable>
+          ) : null}
+          {phase === 'ask' && open ? (
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
-              <Pressable style={[s.self, { backgroundColor: C.danger }]} onPress={() => finish(false)}><Text style={s.primaryText}>Hatırlamadım</Text></Pressable>
-              <Pressable style={[s.self, { backgroundColor: C.success }]} onPress={() => finish(true)}><Text style={s.primaryText}>Hatırladım</Text></Pressable>
+              <Pressable style={[s.self, { backgroundColor: C.danger }]} onPress={() => finish(false)}><Text style={s.primaryText}>{isQ ? 'Yine yanlış' : 'Hatırlamadım'}</Text></Pressable>
+              <Pressable style={[s.self, { backgroundColor: C.success }]} onPress={() => finish(true)}><Text style={s.primaryText}>{isQ ? 'Doğru yaptım' : 'Hatırladım'}</Text></Pressable>
             </View>
           ) : null}
-          {phase === 'ask' ? <Text style={s.swipeHint}>{shown ? '← Hatırlamadım  ·  Hatırladım →' : 'Kartı kaydırarak ya da dokunarak çevir'}</Text> : null}
+          {phase === 'ask' ? <Text style={s.swipeHint}>{open ? (isQ ? '← Yine yanlış  ·  Doğru yaptım →' : '← Hatırlamadım  ·  Hatırladım →') : isQ ? 'Önce soruyu çöz, sonra çözümü aç' : 'Kartı kaydırarak ya da dokunarak çevir'}</Text> : null}
 
           {phase === 'reveal' ? (
             <View style={[s.result, { borderColor: ok ? C.success : C.danger }]}>
               <Text style={[s.resultTitle, { color: ok ? C.success : C.danger }]}>
-                {ok ? 'Hatırladın ✓' : 'Yarın tekrar'}
+                {ok ? (isQ ? 'Doğru ✓' : 'Hatırladın ✓') : 'Yarın tekrar'}
               </Text>
               <Text style={s.resultText}>
-                {nextBox?.learned ? 'Bu kartı öğrendin, arşive kaldırıldı 🎉' : nextBox ? `Sıradaki tekrar ${nextBox.days === 1 ? 'yarın' : `${nextBox.days} gün sonra`}.` : ''}
+                {nextBox?.learned ? 'Bunu öğrendin, arşive kaldırıldı 🎉' : nextBox ? `Sıradaki tekrar ${nextBox.days === 1 ? 'yarın' : `${nextBox.days} gün sonra`}.` : ''}
               </Text>
             </View>
           ) : null}
 
-          {phase === 'reveal' && q.note ? <View style={s.sol}><Text style={s.note}>📝 {q.note}</Text></View> : null}
+          {phase === 'reveal' && q.note && !isQ ? <View style={s.sol}><Text style={s.note}>📝 {q.note}</Text></View> : null}
 
           {phase === 'reveal' ? (
             <Pressable style={[s.primary, { backgroundColor: t.accent }]} onPress={next}>
-              <Text style={s.primaryText}>{i + 1 >= queue.length ? 'Bitir' : 'Sonraki kart'}</Text>
+              <Text style={s.primaryText}>{i + 1 >= queue.length ? 'Bitir' : 'Sonraki'}</Text>
             </Pressable>
           ) : null}
         </ScrollView>

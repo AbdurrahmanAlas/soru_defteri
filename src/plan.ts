@@ -1,4 +1,4 @@
-import { Question, dueOn } from './questions';
+import { Question, TAG_LABEL, dueOn } from './questions';
 import { Settings } from './storage';
 import { dayOf, startOfDay } from './dates';
 
@@ -19,9 +19,9 @@ export function slotsOfDay(s: Settings): number[] {
   return out;
 }
 
-/** Kartlar (widget ve boş bildirim saatleri için), ders süzgeciyle. */
+/** Soru ve kartlar (widget ve boş bildirim saatleri için), ders süzgeciyle. */
 export function cardsFor(all: Question[], subjects: string[]): Question[] {
-  return all.filter((q) => q.kind === 'kart' && (!subjects.length || subjects.includes(q.subject))).sort((a, b) => a.no - b.no);
+  return all.filter((q) => (!subjects.length || subjects.includes(q.subject))).sort((a, b) => a.no - b.no);
 }
 
 /**
@@ -52,6 +52,7 @@ export function planReminders(all: Question[], s: Settings, now: Date = new Date
 }
 
 export function reminderText(q: Question) {
+  if (q.kind === 'soru') return { title: `📸 ${q.subject} · Soru ${q.no}`, body: `${TAG_LABEL[q.tag]} soru. Dokun ve tekrar çöz.` };
   return { title: `💡 ${q.subject} · ${q.title || `Kart ${q.no}`}`, body: q.back ? `Cevap: ${q.back}` : 'Hatırlıyor musun? Dokun, kontrol et.' };
 }
 
@@ -60,7 +61,7 @@ export function reminderText(q: Question) {
  */
 export function widgetItems(all: Question[], s: Settings, today: number): Question[] {
   const subj = s.widgetSubjects;
-  const items = all.filter((q) => q.kind === 'kart' && (!subj.length || subj.includes(q.subject)));
+  const items = all.filter((q) => !subj.length || subj.includes(q.subject));
   const due = (q: Question) => (!q.learned && q.due <= today ? 0 : 1);
   return items.sort((a, b) => due(a) - due(b) || a.no - b.no);
 }

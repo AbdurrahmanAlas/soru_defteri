@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, TextInput
 import { Ionicons } from '@expo/vector-icons';
 import { Card, Chip, Row, ScreenHeader, Segmented } from '../ui';
 import { C } from '../theme';
-import { addQuestion, ownCount } from '../questions';
+import { Tag, TAG_LABEL, addQuestion, ownCount } from '../questions';
 import { PickSource, deletePhoto, pickPhoto, storePhoto, storeThumb } from '../images';
 import { DeckBrowser } from './DeckBrowser';
 import { canAdd, capacity } from '../limits';
@@ -11,17 +11,18 @@ import { RewardCard } from '../ads';
 import { ScreenProps } from './types';
 
 type Photo = { uri: string; width: number; height: number };
-type Mode = 'hazir' | 'kart';
+type Mode = 'soru' | 'hazir' | 'kart';
 
 /**
  * Ekle sekmesi.
+ *  - Soru: yanlış/önemli sorunun fotoğrafı çekilir, ders ve etiket seçilir, kaydedilir (çözüm fotoğrafı isteğe bağlı).
  *  - Hazır: sınava göre hazır bilgi desteleri tek dokunuşla eklenir (ücretsiz sınıra sayılmaz).
  *  - Kartım: ön yüze soru/ipucu, arka yüze cevap yazılır (isteğe bağlı fotoğraf: harita, tablo, formül).
  */
 export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo, onAdded, onReward }: ScreenProps & {
   onAdded: () => void; onReward: () => void;
 }) {
-  const [kind, setKind] = useState<Mode>('hazir');
+  const [kind, setKind] = useState<Mode>('soru');
   const [busy, setBusy] = useState(false);
   // Bilgi kartı alanları
   const [photo, setPhoto] = useState<Photo | null>(null);
@@ -29,6 +30,10 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
   const [back, setBack] = useState('');
   const [subject, setSubject] = useState<string>(st.subjects[0] ?? 'Genel');
   const [savedNote, setSavedNote] = useState<string | null>(null);
+  // Soru alanları
+  const [qPhoto, setQPhoto] = useState<Photo | null>(null);
+  const [solPhoto, setSolPhoto] = useState<Photo | null>(null);
+  const [tag, setTag] = useState<Tag>('yanlis');
   const frontRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const own = ownCount(questions);
@@ -43,6 +48,16 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
     const r = await pickPhoto(src, true);
     if (r === 'denied') return denied();
     if (r) setPhoto(r);
+  };
+
+  /** Soru fotoğrafı: kameradan ya da galeriden, sistemin kırpma ekranıyla (tek soruyu kes). */
+  const pickQ = async (src: PickSource, solution: boolean) => {
+    if (full) return;
+    const r = await pickPhoto(src, true);
+    if (r === 'denied') return denied();
+    if (!r) return;
+    setSavedNote(null);
+    if (solution) setSolPhoto(r); else setQPhoto(r);
   };
 
   const askNotify = () => {
@@ -80,21 +95,90 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
     askNotify();
   };
 
+  /** Soruyu kaydeder; fotoğraflar temizlenir, ders ve etiket kalır: art arda hızlıca soru eklenebilir. */
+  const saveQuestion = async () => {
+    if (!qPhoto || busy) return;
+    setBusy(true);
+    const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+    let image: string | null = null, thumb: string | null = null, sol: string | null = null;
+    try {
+      image = await storePhoto(qPhoto, id);
+      thumb = await storeThumb(qPhoto, `${id}_w`);
+      if (solPhoto) sol = await storePhoto(solPhoto, `${id}_s`);
+      await addQuestion({ kind: 'soru', title: '', back: '', thumb, subject, topic: '', tag, image, answer: null, solutionImage: sol, note: '' }, today, id);
+    } catch {
+      deletePhoto(image); deletePhoto(thumb); deletePhoto(sol);
+      setBusy(false);
+      return Alert.alert('Kaydedilemedi', 'Telefonda yer olduğundan emin olup tekrar dene.');
+    }
+    setBusy(false);
+    setSavedNote(`✓ Soru defterine eklendi (${subject}). Sıradakini ekleyebilirsin.`);
+    setQPhoto(null); setSolPhoto(null);
+    onAdded();
+    askNotify();
+  };
+
   return (
     <View>
-      <ScreenHeader title="Ekle" subtitle={pro ? undefined : `${own} / ${cap} kendi kartın`} emoji="💡" />
+      <ScreenHeader title="Ekle" subtitle={pro ? undefined : `${own} / ${cap} kendi kaydın`} emoji="📸" />
 
       <View style={{ marginBottom: 16 }}>
-        <Segmented<Mode> options={[{ id: 'hazir', label: '📚 Hazır' }, { id: 'kart', label: '💡 Kartım' }]} value={kind} onChange={setKind} accent={t.accent} />
+        <Segmented<Mode> options={[{ id: 'soru', label: '📸 Soru' }, { id: 'hazir', label: '📚 Hazır' }, { id: 'kart', label: '💡 Kart' }]} value={kind} onChange={setKind} accent={t.accent} />
       </View>
 
       {full && kind !== 'hazir' ? (
         <>
-          <Card title={`Kendi kartların için ücretsiz sınıra geldin (${cap})`} hint="Reklam izleyerek hak kazanabilir ya da Pro ile sınırsız ekleyebilirsin. Hazır kartlar bu sınıra sayılmaz." icon="lock-closed" />
+          <Card title={`Kendi kayıtların için ücretsiz sınıra geldin (${cap})`} hint="Reklam izleyerek hak kazanabilir ya da Pro ile sınırsız ekleyebilirsin. Hazır kartlar bu sınıra sayılmaz." icon="lock-closed" />
           <RewardCard pro={pro} onReward={onReward} />
           <Pressable style={[s.primary, { backgroundColor: t.accent }]} onPress={() => goTo('settings')}>
             <Text style={s.primaryText}>Pro'yu gör</Text>
           </Pressable>
+        </>
+      ) : kind === 'soru' ? (
+        <>
+          {qPhoto ? (
+            <View style={s.previewWrap}>
+              <Image source={{ uri: qPhoto.uri }} style={[s.preview, { aspectRatio: qPhoto.width && qPhoto.height ? qPhoto.width / qPhoto.height : 4 / 3 }]} resizeMode="contain" />
+              <Pressable style={s.retake} onPress={() => setQPhoto(null)}><Ionicons name="close" size={18} color="#fff" /></Pressable>
+            </View>
+          ) : (
+            <>
+              <BigButton icon="camera" label="Soruyu çek" accent={t.accent} onPress={() => pickQ('camera', false)} />
+              <BigButton icon="images" label="Galeriden seç" accent={t.accent} onPress={() => pickQ('library', false)} />
+              <Text style={s.smallHint}>Fotoğraf çekince sistemin kırpma ekranı açılır: yalnız o soruyu kes.</Text>
+            </>
+          )}
+
+          {qPhoto ? (
+            <>
+              <Card title="Yanlış mı, önemli mi?">
+                <Segmented<Tag> options={[{ id: 'yanlis', label: `❌ ${TAG_LABEL.yanlis}` }, { id: 'onemli', label: `⭐ ${TAG_LABEL.onemli}` }]} value={tag} onChange={setTag} accent={t.accent} />
+              </Card>
+              <Card title="Ders">
+                <Row>
+                  {st.subjects.map((x) => <Chip key={x} label={x} on={subject === x} onPress={() => setSubject(x)} accent={t.accent} />)}
+                </Row>
+              </Card>
+              {solPhoto ? (
+                <View style={s.previewWrap}>
+                  <Image source={{ uri: solPhoto.uri }} style={[s.preview, { aspectRatio: solPhoto.width && solPhoto.height ? solPhoto.width / solPhoto.height : 4 / 3, maxHeight: 220 }]} resizeMode="contain" />
+                  <Pressable style={s.retake} onPress={() => setSolPhoto(null)}><Ionicons name="close" size={18} color="#fff" /></Pressable>
+                </View>
+              ) : (
+                <Row>
+                  <Chip label="📷 Çözümü çek (isteğe bağlı)" on={false} onPress={() => pickQ('camera', true)} accent={t.accent} />
+                  <Chip label="🖼️ Çözüm galeriden" on={false} onPress={() => pickQ('library', true)} accent={t.accent} />
+                </Row>
+              )}
+            </>
+          ) : null}
+
+          {savedNote ? <Text style={s.saved}>{savedNote}</Text> : null}
+          {qPhoto ? (
+            <Pressable style={[s.primary, { backgroundColor: t.accent }]} onPress={saveQuestion} disabled={busy}>
+              {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryText}>Kaydet</Text>}
+            </Pressable>
+          ) : null}
         </>
       ) : kind === 'hazir' ? (
         <DeckBrowser st={st} t={t} update={update} questions={questions} today={today} />
@@ -141,7 +225,18 @@ export function AddQuestion({ st, t, update, pro, questions, bonus, today, goTo,
   );
 }
 
+function BigButton({ icon, label, accent, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; accent: string; onPress: () => void }) {
+  return (
+    <Pressable style={[s.big, { borderColor: accent }]} onPress={onPress}>
+      <Ionicons name={icon} size={30} color={accent} />
+      <Text style={s.bigText}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
+  big: { flexDirection: 'row', alignItems: 'center', gap: 16, height: 84, borderRadius: 24, borderWidth: 1.5, paddingHorizontal: 22, backgroundColor: C.card, marginBottom: 12 },
+  bigText: { color: C.text, fontSize: 18, fontWeight: '800' },
   previewWrap: { marginBottom: 14, borderRadius: 22, overflow: 'hidden', backgroundColor: '#000' },
   preview: { width: '100%', maxHeight: 420 },
   retake: { position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },

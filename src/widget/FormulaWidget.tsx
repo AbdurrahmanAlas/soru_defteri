@@ -33,16 +33,18 @@ export function FormulaWidget({ card, image, solution, revealed, index, total, s
   if (!card) {
     return (
       <FlexWidget clickAction="OPEN_APP" style={{ height: 'match_parent', width: 'match_parent', borderRadius: 24, padding: 16, justifyContent: 'center', alignItems: 'center', ...bg }}>
-        <TextWidget text="📘 Henüz kart yok" style={{ fontSize: 18, color: '#FFFFFF', fontWeight: 'bold' }} />
-        <TextWidget text="Uygulamada Ekle → Hazır" style={{ fontSize: 13, color: '#FFFFFFB3', marginTop: 4 }} />
+        <TextWidget text="📘 Henüz soru yok" style={{ fontSize: 18, color: '#FFFFFF', fontWeight: 'bold' }} />
+        <TextWidget text="Uygulamada Ekle → Soru" style={{ fontSize: 13, color: '#FFFFFFB3', marginTop: 4 }} />
       </FlexWidget>
     );
   }
-  const textCard = !!card.back;
-  const name = card.title || card.topic || `Kart ${card.no}`;
+  const isQ = card.kind === 'soru';
+  const textCard = !isQ && !!card.back;
+  const hasSol = isQ && !!card.solutionImage;
+  const name = isQ ? `Soru ${card.no}` : card.title || card.topic || `Kart ${card.no}`;
   const showSolution = revealed && !!solution;
   const shown = showSolution ? solution : image;
-  const footer = 0;
+  const footer = hasSol ? 52 : 0;
   const imgW = Math.max(60, widthDp - 24);
   const imgH = Math.max(60, heightDp - 64 - footer);
 
@@ -82,6 +84,17 @@ export function FormulaWidget({ card, image, solution, revealed, index, total, s
       </FlexWidget>
       )}
 
+      {hasSol ? (
+        revealed ? (
+          <FlexWidget clickAction="HIDE" style={{ width: 'match_parent', height: 44, marginTop: 8, borderRadius: 14, backgroundColor: '#10B981', alignItems: 'center', justifyContent: 'center' }}>
+            <TextWidget text="Soruya dön" style={{ fontSize: 17, color: '#FFFFFF', fontWeight: 'bold' }} />
+          </FlexWidget>
+        ) : (
+          <FlexWidget clickAction="REVEAL" style={{ width: 'match_parent', height: 44, marginTop: 8, borderRadius: 14, backgroundColor: t.accent as Hex, alignItems: 'center', justifyContent: 'center' }}>
+            <TextWidget text="Çözümü göster" style={{ fontSize: 17, color: '#FFFFFF', fontWeight: 'bold' }} />
+          </FlexWidget>
+        )
+      ) : null}
     </FlexWidget>
   );
 }

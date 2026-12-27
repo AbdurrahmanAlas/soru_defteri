@@ -5,13 +5,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card, Chip, Row } from '../ui';
 import { C, Theme } from '../theme';
-import { Question, deleteQuestion, displayName, restoreLearned, updateQuestion } from '../questions';
+import { Question, TAG_LABEL, deleteQuestion, displayName, restoreLearned, updateQuestion } from '../questions';
 import { deletePhoto, imageUri } from '../images';
 import { Settings } from '../storage';
 import { subjectEmoji } from '../subjects';
 import { Boxes, dueLabel } from './Notebook';
 
-/** Tek kartın ayrıntısı: ön/arka yüz düzenleme, fotoğraf, silme, arşivden geri alma. */
+/** Tek sorunun ya da kartın ayrıntısı: düzenleme, fotoğraf, silme, arşivden geri alma. */
 export function Detail({ q, t, today, st, onClose, onReview, onChanged }: {
   q: Question; t: Theme; today: number; st: Settings; onClose: () => void; onReview: (id: string) => void; onChanged: () => void;
 }) {
@@ -24,7 +24,7 @@ export function Detail({ q, t, today, st, onClose, onReview, onChanged }: {
 
   const set = async (patch: Partial<Question>) => { await updateQuestion(q.id, patch); onChanged(); };
 
-  const remove = () => Alert.alert('Kart silinsin mi?', `${q.subject} · ${displayName(q)} kartı ve varsa fotoğrafı telefondan silinir. Bu geri alınamaz.`, [
+  const remove = () => Alert.alert(q.kind === 'soru' ? 'Soru silinsin mi?' : 'Kart silinsin mi?', `${q.subject} · ${displayName(q)} ve fotoğrafları telefondan silinir. Bu geri alınamaz.`, [
     { text: 'Vazgeç' },
     { text: 'Sil', style: 'destructive', onPress: async () => {
       const gone = await deleteQuestion(q.id);
@@ -42,7 +42,8 @@ export function Detail({ q, t, today, st, onClose, onReview, onChanged }: {
         <Pressable onPress={remove} hitSlop={12}><Ionicons name="trash-outline" size={24} color={C.danger} /></Pressable>
       </View>
       <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 40 + insets.bottom }}>
-        <>
+        {q.kind === 'kart' ? (
+          <>
             <View style={[s.face, { borderColor: '#60A5FA' }]}>
               <Text style={[s.faceLabel, { color: '#60A5FA' }]}>ÖN YÜZ</Text>
               <TextInput defaultValue={q.title} onEndEditing={(e) => set({ title: e.nativeEvent.text.trim() })} style={s.faceInput} multiline placeholder="Ön yüz" placeholderTextColor={C.muted} />
@@ -52,10 +53,20 @@ export function Detail({ q, t, today, st, onClose, onReview, onChanged }: {
               <TextInput defaultValue={q.back} onEndEditing={(e) => set({ back: e.nativeEvent.text.trim() })} style={s.faceInput} multiline placeholder="Cevap" placeholderTextColor={C.muted} />
             </View>
           </>
+        ) : null}
         {q.image ? (
           <Pressable onPress={() => setZoom(imageUri(q.image))} style={s.imgWrap}>
             <Image source={{ uri: imageUri(q.image) }} style={s.img} resizeMode="contain" />
           </Pressable>
+        ) : null}
+
+        {q.solutionImage ? (
+          <>
+            <Text style={[s.faceLabel, { color: C.success, marginTop: 12, marginBottom: 6 }]}>ÇÖZÜM</Text>
+            <Pressable onPress={() => setZoom(imageUri(q.solutionImage!))} style={s.imgWrap}>
+              <Image source={{ uri: imageUri(q.solutionImage) }} style={s.img} resizeMode="contain" />
+            </Pressable>
+          </>
         ) : null}
 
         <View style={s.info}>
@@ -74,6 +85,14 @@ export function Detail({ q, t, today, st, onClose, onReview, onChanged }: {
           </Pressable>
         )}
 
+        {q.kind === 'soru' ? (
+          <Card title="Etiket">
+            <Row>
+              <Chip label={`❌ ${TAG_LABEL.yanlis}`} on={q.tag === 'yanlis'} onPress={() => set({ tag: 'yanlis' })} accent={t.accent} />
+              <Chip label={`⭐ ${TAG_LABEL.onemli}`} on={q.tag === 'onemli'} onPress={() => set({ tag: 'onemli' })} accent={t.accent} />
+            </Row>
+          </Card>
+        ) : null}
         <Card title="Ders">
           <Row>
             {[...new Set([...subjects, q.subject])].map((x) => <Chip key={x} label={x} on={q.subject === x} onPress={() => set({ subject: x })} accent={t.accent} />)}
